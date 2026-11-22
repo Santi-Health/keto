@@ -104,13 +104,19 @@ export function NutritionWeekCard({ day, profile, targets }: { day: string; prof
 }
 
 /** ✓ met, ◐ short by 10% or less, ✗ short by more; a dash when there's nothing to judge yet. */
-const MARK: Record<Light, { mark: string; word: string; bg: string }> = {
+/** What a mark shows: a result, or 'progress' for a week still under way that hasn't met it yet. */
+type Shown = Light | 'progress'
+
+const MARK: Record<Shown, { mark: string; word: string; bg: string }> = {
   green: { mark: '✓', word: 'met', bg: 'var(--accent)' },
   yellow: { mark: '◐', word: 'almost (within 10%)', bg: 'var(--carbs)' },
   red: { mark: '✗', word: 'missed by more than 10%', bg: 'var(--warn)' },
   none: { mark: '–', word: 'nothing to judge yet', bg: 'var(--border)' },
+  progress: { mark: '…', word: 'in progress', bg: 'var(--border)' },
 }
-const VERDICT_CLS: Record<Light, string> = { green: 'good', yellow: 'close', red: 'behind', none: '' }
+const VERDICT_CLS: Record<Shown, string> = { green: 'good', yellow: 'close', red: 'behind', none: '', progress: '' }
+/** A week still under way isn't judged yet: only a goal already met shows ✓. */
+const live = (l: Light, now: boolean): Shown => (now && l !== 'green' ? 'progress' : l)
 
 /** The week overall: ✓ when lifting and food are both met, ✗ when both missed by more than 10%, ◐ between. */
 function overall(lift: Light, eat: Light): Light {
@@ -122,13 +128,13 @@ function overall(lift: Light, eat: Light): Light {
 }
 
 /** A small ✓ / ◐ / ✗ badge. */
-function Mark({ light, label }: { light: Light; label: string }) {
+function Mark({ light, label }: { light: Shown; label: string }) {
   const m = MARK[light]
   return (
     <span
       aria-label={`${label}: ${m.word}`}
       title={`${label}: ${m.word}`}
-      style={{ display: 'inline-grid', placeItems: 'center', width: '1.25em', height: '1.25em', borderRadius: '50%', background: m.bg, color: 'var(--surface)', fontSize: '0.8rem', fontWeight: 700 }}
+      style={{ display: 'inline-grid', placeItems: 'center', width: '1.25em', height: '1.25em', borderRadius: '50%', background: m.bg, color: light === 'progress' || light === 'none' ? 'var(--text)' : 'var(--surface)', fontSize: '0.8rem', fontWeight: 700 }}
     >
       {m.mark}
     </span>
@@ -205,22 +211,27 @@ export function PlanWeeksCard({ profile, targets, onUpdateProfile }: { profile: 
             <div key={w.week}>
               <button
                 type="button"
-                className={`past-week ${VERDICT_CLS[overall(w.lift, w.eat)]}`}
+                className={`past-week ${VERDICT_CLS[live(overall(w.lift, w.eat), w.now)]}`}
                 aria-expanded={open === w.week}
                 onClick={() => setOpen(open === w.week ? null : w.week)}
               >
-                <span className="past-mark" aria-label={`Week ${w.week}: ${MARK[overall(w.lift, w.eat)].word}`}>
-                  {MARK[overall(w.lift, w.eat)].mark}
+                <span
+                  className="past-mark"
+                  aria-label={`Week ${w.week}: ${MARK[live(overall(w.lift, w.eat), w.now)].word}`}
+                  style={live(overall(w.lift, w.eat), w.now) === 'progress' ? { background: 'var(--border)', color: 'var(--text)' } : undefined}
+                >
+                  {MARK[live(overall(w.lift, w.eat), w.now)].mark}
                 </span>
                 <span>
                   Week {w.week} · {range(w.start, w.end)}
+                  {w.now && <span className="muted small" style={{ display: 'block' }}>in progress</span>}
                 </span>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                   <Dumbbell />
-                  <Mark light={w.lift} label="Lifting" />
+                  <Mark light={live(w.lift, w.now)} label="Lifting" />
                   <span style={{ width: 6 }} />
                   <Strawberry />
-                  <Mark light={w.eat} label="Food" />
+                  <Mark light={live(w.eat, w.now)} label="Food" />
                 </span>
               </button>
               {open === w.week && (
@@ -249,7 +260,7 @@ export function PlanWeeksCard({ profile, targets, onUpdateProfile }: { profile: 
       </div>
       <p className="muted small" style={{ marginBottom: 0 }}>
         Dumbbell: the week's sets per muscle group. Strawberry: average deficit 500+ kcal and protein 150+ g a day (finished days only). ✓ met · ◐
-        short by 10% or less · ✗ short by more. The left mark is the week overall: ✓ both met, ✗ both missed, ◐ between. Tap a week for its bars{weeks[0]?.now ? '; this week is still counting' : ''}.
+        short by 10% or less · ✗ short by more. The left mark is the week overall: ✓ both met, ✗ both missed, ◐ between; … the week is still in progress (judged once it ends). Tap a week for its bars.
       </p>
     </section>
   )
