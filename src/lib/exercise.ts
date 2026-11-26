@@ -125,7 +125,8 @@ export function heartRateKcal(opts: {
 }
 
 export type WeightUnit = 'lb' | 'kg'
-export const GYM_IDS = ['41', 'MP2', 'Home'] as const
+/** Your gyms. 'Travel' is any gym on the road: every exercise in the list shows there, and ones you add stay with it. */
+export const GYM_IDS = ['41', 'MP2', 'Home', 'Travel'] as const
 export type GymId = (typeof GYM_IDS)[number]
 
 export interface Lift {

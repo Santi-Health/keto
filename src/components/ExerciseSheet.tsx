@@ -324,7 +324,7 @@ export function ExerciseSheet({ weightKg, exercise, date, onClose }: Props) {
                   <option value="">Any gym</option>
                   {GYM_IDS.map((g) => (
                     <option key={g} value={g}>
-                      {g === 'Home' ? 'Home' : `Gym ${g}`}
+                      {g === 'Home' ? 'Home' : g === 'Travel' ? 'Travel gym' : `Gym ${g}`}
                     </option>
                   ))}
                 </select>

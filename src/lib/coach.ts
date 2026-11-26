@@ -328,8 +328,8 @@ function training(c: CoachInput): CoachTip[] {
       section: 'training',
       goal: 'strength',
       tone: 'do',
-      title: `${p.name}: same numbers 3 sessions in a row`,
-      detail: 'Holding strength in a deficit is a win for muscle. To move again: sleep 7.5 h+, hit protein, or try 1–2 more reps before adding weight.',
+      title: `${p.name}: same numbers past the 3-session hold`,
+      detail: 'The step up was due. Holding strength in a deficit is a win for muscle; to move again: sleep 7.5 h+, hit protein, and try 2 more reps (or the next weight at the bottom of the range).',
       tradeoff: 'If it keeps stalling, your deficit may be too big for your training: eating closer to maintenance on lifting days helps strength without stopping fat loss.',
     })
   }

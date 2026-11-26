@@ -61,3 +61,19 @@ describe('how lifts are measured', () => {
     expect(bike).toMatchObject({ group: 'Cardio', measure: 'min' })
   })
 })
+
+describe('travel gym and supermans', () => {
+  it('shows every exercise at a travel gym, and keeps ones added there', async () => {
+    const { libraryFor, newLibraryEntries, EXERCISE_LIBRARY } = await import('./library')
+    expect(libraryFor('Travel').length).toBe(EXERCISE_LIBRARY.length)
+    expect(libraryFor('Home').length).toBeLessThan(EXERCISE_LIBRARY.length)
+    const [added] = newLibraryEntries([{ name: 'Hack squat machine', gym: 'Travel' }], EXERCISE_LIBRARY)
+    expect(added.gyms).toEqual(['Travel'])
+    expect(libraryFor('Travel', [added]).some((e) => e.name === 'Hack squat machine')).toBe(true)
+  })
+  it('counts supermans as half a set for hamstrings / glutes (lower back), not abs', async () => {
+    const { findLift, setCredit, EXERCISE_LIBRARY } = await import('./library')
+    expect(findLift('superman', EXERCISE_LIBRARY)).toMatchObject({ group: 'Hamstrings / glutes', measure: 's' })
+    expect(setCredit('Superman', EXERCISE_LIBRARY)).toBe(0.5)
+  })
+})

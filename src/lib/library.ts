@@ -41,6 +41,9 @@ export const EXERCISE_LIBRARY: LibraryExercise[] = [
   { id: 'hipthrust', name: 'Barbell hip thrust', group: 'Hamstrings / glutes', gyms: ['41', 'MP2'], muscles: 'glutes, hamstrings', photos: { any: 'hipthrust' } },
   { id: 'kbswing', credit: 0.5, name: 'Kettlebell swing', group: 'Hamstrings / glutes', gyms: ['MP2'], muscles: 'glutes, hamstrings, lower back', photos: { any: 'kbswing' } },
   { id: 'hipabd', credit: 0.5, name: 'Hip abduction / adduction', group: 'Hamstrings / glutes', gyms: ['41'], muscles: 'outer hips (abductors), inner thighs (adductors)', photos: { '41': 'hipabd-41' } },
+  // Lower back first (spinal erectors), with glutes, hamstrings and rear shoulders; the same move as yoga's locust
+  // pose, so it helps backbends. A bodyweight hold you can't load much: it counts like other stability work.
+  { id: 'superman', credit: 0.5, name: 'Superman', group: 'Hamstrings / glutes', gyms: ['any'], measure: 's', muscles: 'lower back (spinal erectors), glutes, hamstrings, rear shoulders' },
   { id: 'backext', credit: 0.75, name: 'Back extension / roman chair', group: 'Hamstrings / glutes', gyms: ['41', 'MP2'], muscles: 'lower back, glutes, hamstrings', photos: { '41': 'backext-41', any: 'backext' } },
   { id: 'chestpress', name: 'Chest press (Matrix)', group: 'Chest', gyms: ['41'], muscles: 'chest, triceps, front shoulders', photos: { '41': 'chestpress-41' } },
   { id: 'inclpress', name: 'Incline press (Matrix)', group: 'Chest', gyms: ['41'], muscles: 'upper chest, front shoulders, triceps', photos: { '41': 'inclpress-41' } },
@@ -94,9 +97,15 @@ export function photoFor(e: Pick<LibraryExercise, 'photos'>, gym?: GymId): strin
   return file ? `${import.meta.env.BASE_URL}exercises/${file}.webp` : null
 }
 
-/** Exercises available at a gym (or all of them when no gym is chosen), yours added after the built-in ones. */
+/** A random gym on the road: assume it has everything. */
+export const TRAVEL_GYM: GymId = 'Travel'
+
+/** Whether an exercise can be done at a gym: anything goes with no gym chosen or at a travel gym. */
+export const atGym = (e: Pick<LibraryExercise, 'gyms'>, gym?: GymId) => !gym || gym === TRAVEL_GYM || e.gyms.includes('any') || e.gyms.includes(gym)
+
+/** Exercises available at a gym (or all of them when no gym is chosen, or at a travel gym), yours added after the built-in ones. */
 export function libraryFor(gym?: GymId, custom: LibraryExercise[] = []): LibraryExercise[] {
-  return [...EXERCISE_LIBRARY, ...custom].filter((e) => !gym || e.gyms.includes('any') || e.gyms.includes(gym))
+  return [...EXERCISE_LIBRARY, ...custom].filter((e) => atGym(e, gym))
 }
 
 const key = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()

@@ -1,6 +1,6 @@
 import { entryDay } from './time'
 import { liftKg, liftUnit, liftWeight, repsPerSide, type Exercise, type Lift } from './exercise'
-import { findLift, groupForNew, setCredit, type LibraryExercise } from './library'
+import { atGym, findLift, groupForNew, setCredit, type LibraryExercise } from './library'
 
 /**
  * What the last week of lifting covered and what each lift should do next.
@@ -53,9 +53,15 @@ export const HOLD_START_S = 20
 export const HOLD_TOP_S = 60
 
 const COMPOUND = /press|squat|row|pull|dip|thrust|lunge|split|step-?up|deadlift|bench|chin|push-?up/i
-/** Big multi-joint lifts work best at 6–10 reps; smaller and core moves at 10–15. */
+/** Top of every rep range: past it, the next step is more weight, not more reps. */
+export const REP_TOP = 12
+/** Big multi-joint lifts work at 6–12 reps; smaller and core moves at 8–12. A weight increase drops back to the bottom. */
 export const repRange = (name: string, group: string): [number, number] =>
-  group !== 'Abs / core' && group !== 'Arms' && COMPOUND.test(name) ? [6, 10] : [10, 15]
+  group !== 'Abs / core' && group !== 'Arms' && COMPOUND.test(name) ? [6, REP_TOP] : [8, REP_TOP]
+/** Sessions to hold the same numbers before the next increase: one step up every 3 sessions, not every time. */
+export const HOLD_SESSIONS = 3
+/** Reps added per step (or seconds for holds) when it's time to move up. */
+export const REP_STEP = 2
 
 /** The muscle group of a lift: the list's, else the one you picked when adding it, else a guess from the name. */
 export function groupOf(name: string, library: LibraryExercise[], picked?: string): string {
@@ -88,9 +94,9 @@ const round2 = (x: number) => Math.round(x * 100) / 100
 /** Used for assisted machines (body weight minus the assist) when your weight isn't passed in. */
 export const DEFAULT_BODY_KG = 70
 
-/** Credit for doing exactly what you did last time: steady still counts, but less. */
+/** Credit for repeating the same numbers once the 3-session hold is up (an increase was due). */
 export const REPEAT_CREDIT = 0.9
-/** …and once it's the third session in a row at the same numbers, the muscle has adapted. */
+/** …and two sessions past due, the muscle has adapted. */
 export const STALL_CREDIT = 0.8
 /** Going lighter than last time counts below repeating it, whatever the reps. */
 export const LIGHTER_CAP = 0.85
@@ -107,8 +113,21 @@ function loadKg(l: Lift, bodyKg: number): number | null {
 /** Reps a side (or seconds/minutes for timed pieces): what the set did besides its load. */
 const amountOf = (l: Lift) => (l.measure === 's' || l.measure === 'min' ? l.duration ?? null : repsPerSide(l))
 
+/** Reps a side counted toward progress: past the top of the range they don't count, since that calls for more weight. */
+const progressAmount = (l: Lift) => {
+  const a = amountOf(l)
+  return a == null || l.measure === 's' || l.measure === 'min' ? a : Math.min(a, REP_TOP)
+}
+
 const sameNumbers = (a: Lift, b: Lift, bodyKg: number) =>
-  Math.abs((loadKg(a, bodyKg) ?? 0) - (loadKg(b, bodyKg) ?? 0)) < 0.01 && amountOf(a) === amountOf(b)
+  Math.abs((loadKg(a, bodyKg) ?? 0) - (loadKg(b, bodyKg) ?? 0)) < 0.01 && progressAmount(a) === progressAmount(b)
+
+/** Sessions in a row ending with `l` at the same numbers (1 = these numbers are new). */
+function sessionsAtNumbers(l: Lift, prev: Lift[], bodyKg: number): number {
+  let n = 1
+  for (let i = prev.length - 1; i >= 0 && sameNumbers(l, prev[i], bodyKg); i--) n++
+  return n
+}
 
 /** Strength from one set (Epley one-rep max), for "progress since your start". */
 const strengthOf = (l: Lift, bodyKg: number) => {
@@ -119,20 +138,24 @@ const strengthOf = (l: Lift, bodyKg: number) => {
 }
 
 /**
- * How this lift compares with the same exercise last time (0.5 to 1): 1 when it got a bit harder (more reps, a
- * longer hold, or the planned step up in weight reaching the bottom of the rep range); 0.9 for exactly the same
- * numbers, 0.8 once that's three sessions running; less when it was easier than last time. The first time sets
- * your starting point and counts in full.
+ * How this lift compares with the same exercise last time (0.5 to 1). The plan steps up once every 3 sessions, so
+ * repeating the same numbers counts in full for up to 3 sessions in a row; past that (an increase was due) it counts
+ * 0.9, then 0.8. A step up counts in full: more reps (up to the top of 12), or more weight with the reps back at the
+ * bottom of the range. Reps past 12 at the same weight aren't progress (it's time for more weight). Easier than last
+ * time counts less. The first time sets your starting point and counts in full.
  */
 export function progressionScore(l: Lift, prev: Lift[], library: LibraryExercise[], bodyKg = DEFAULT_BODY_KG): { effort: number; why: string } {
   const last = prev[prev.length - 1]
   if (!last) return { effort: 1, why: 'first time: sets your starting point' }
   if (sameNumbers(l, last, bodyKg)) {
-    const stalled = prev.length >= 2 && sameNumbers(l, prev[prev.length - 2], bodyKg)
-    return stalled ? { effort: STALL_CREDIT, why: 'same as the last 2 sessions' } : { effort: REPEAT_CREDIT, why: 'same as last time' }
+    const n = sessionsAtNumbers(l, prev, bodyKg)
+    if (n <= HOLD_SESSIONS) return { effort: 1, why: `same numbers, session ${n} of ${HOLD_SESSIONS} before the next step up` }
+    return n === HOLD_SESSIONS + 1
+      ? { effort: REPEAT_CREDIT, why: `same numbers ${n} sessions running: a step up was due` }
+      : { effort: STALL_CREDIT, why: `same numbers ${n} sessions running` }
   }
-  const a = amountOf(l)
-  const la = amountOf(last)
+  const a = progressAmount(l)
+  const la = progressAmount(last)
   const unit = l.measure === 's' ? 's' : l.measure === 'min' ? 'min' : 'reps'
   if (a == null || la == null) return { effort: 1, why: 'new numbers' }
   const w = loadKg(l, bodyKg)
@@ -142,7 +165,7 @@ export function progressionScore(l: Lift, prev: Lift[], library: LibraryExercise
   }
   if (w > lw + 0.01) {
     const lo = repRange(l.name, groupOf(l.name, library, l.group))[0]
-    return a >= lo ? { effort: 1, why: 'heavier than last time' } : { effort: Math.max(MIN_EFFORT, round2(a / lo)), why: `heavier, but ${a} of the ${lo} reps to aim for` }
+    return a >= lo ? { effort: 1, why: 'heavier than last time, reps back at the bottom of the range' } : { effort: Math.max(MIN_EFFORT, round2(a / lo)), why: `heavier, but ${a} of the ${lo} reps to aim for` }
   }
   if (Math.abs(w - lw) <= 0.01) {
     return a > la ? { effort: 1, why: `more reps than last time (${la})` } : { effort: Math.max(MIN_EFFORT, round2(a / la)), why: `${a} vs ${la} reps last time` }
@@ -322,8 +345,12 @@ function planFromHistory(history: Done[], library: LibraryExercise[]): LiftPlan 
       next = { weight: loaded ? weight! + 1 : weight, reps: t, change: loaded ? 'weight' : 'reps' }
       text = loaded ? `Last ${t} min${level}. Next: same ${t} min at level ${weight! + 1}, or 2 more minutes.` : `Last ${t} min. Next: 2 more minutes, or log the level to track it.`
     } else if (lift.measure === 's') {
-      // Holds: build to a minute, then make it harder rather than longer.
-      if (t >= HOLD_TOP_S) {
+      // Holds: build to a minute, then make it harder rather than longer; like reps, one step every 3 sessions.
+      const held = sessionsAtNumbers(lift, history.slice(0, -1).map((d) => d.lift), DEFAULT_BODY_KG)
+      if (held < HOLD_SESSIONS) {
+        next = { weight, reps: t, change: 'hold' }
+        text = `Repeat ${t} s (session ${held + 1} of ${HOLD_SESSIONS} at this hold). Step up after ${HOLD_SESSIONS - held === 1 ? 'this one' : `${HOLD_SESSIONS - held} more`}.`
+      } else if (t >= HOLD_TOP_S) {
         next = { weight, reps: t, change: 'hold' }
         text = `${t} s is long enough: make it harder (hold a plate, longer lever) instead of longer.`
       } else {
@@ -331,24 +358,33 @@ function planFromHistory(history: Done[], library: LibraryExercise[]): LiftPlan 
         next = { weight, reps: aim, change: 'reps' }
         text = `Aim for ${aim} s a set. At ${HOLD_TOP_S} s, make it harder instead of longer.`
       }
-    } else if (per >= hi && loaded) {
-      const w = nextWeight({ name: lift.name, assisted: lift.assisted, bells: lift.bells, weight: weight!, unit })
-      next = { weight: w, reps: total(lo), change: 'weight' }
-      text = `${lift.assisted ? `Take ${Math.abs(weight! - w)} ${unit} less assist` : `Go up to ${w} ${unit}${lift.bells === 2 ? ' a bell' : ''}`} and drop to ${lo} reps${repWord}; build back up from there.`
-    } else if (per >= hi) {
-      next = { weight, reps: total(hi), change: 'hold' }
-      text = `${hi}+ reps${repWord} is the top of the range: add weight (hold a plate or med ball) or a harder version.`
-    } else if (per < lo && loaded) {
-      next = { weight, reps: total(lo), change: 'reps' }
-      text = `Stay at ${weight} ${unit} and build to ${lo} reps${repWord}${lift.assisted ? ' (or add a little assist)' : ''}.`
     } else {
-      const aim = Math.min(hi, Math.max(lo, Math.floor(per) + 1))
-      next = { weight, reps: total(aim), change: 'reps' }
-      text = loaded ? `Same ${weight} ${unit}, aim for ${aim} reps${repWord}. At ${hi} on every set, add weight.` : `Aim for ${aim} reps${repWord}.`
+      // One step up every 3 sessions: hold the numbers until the 3rd session at them, then move.
+      const held = sessionsAtNumbers(lift, history.slice(0, -1).map((d) => d.lift), DEFAULT_BODY_KG)
+      const wait = HOLD_SESSIONS - held
+      const now = `${loaded ? `${weight} ${unit}${lift.bells === 2 ? ' a bell' : ''} × ` : ''}${Math.round(per)} reps${repWord}`
+      if (per < lo && loaded) {
+        // Below the range (just after a weight jump): build to the bottom first, at this weight.
+        next = { weight, reps: total(lo), change: 'reps' }
+        text = `Stay at ${weight} ${unit} and build to ${lo} reps${repWord}${lift.assisted ? ' (or add a little assist)' : ''}.`
+      } else if (wait > 0) {
+        next = { weight, reps: total(Math.round(per)), change: 'hold' }
+        text = `Repeat ${now} (session ${held + 1} of ${HOLD_SESSIONS} at these numbers). Step up after ${wait === 1 ? 'this one' : `${wait} more`}.`
+      } else if (per >= hi && loaded) {
+        const w = nextWeight({ name: lift.name, assisted: lift.assisted, bells: lift.bells, weight: weight!, unit })
+        next = { weight: w, reps: total(lo), change: 'weight' }
+        text = `Time to step up: ${lift.assisted ? `take ${Math.abs(weight! - w)} ${unit} less assist` : `go up to ${w} ${unit}${lift.bells === 2 ? ' a bell' : ''}`} and drop to ${lo} reps${repWord}; that counts in full.`
+      } else if (per >= hi) {
+        next = { weight, reps: total(hi), change: 'hold' }
+        text = `${hi} reps${repWord} is the top: add weight (hold a plate or med ball) or a harder version.`
+      } else {
+        const aim = Math.min(hi, Math.floor(per) + REP_STEP)
+        next = { weight, reps: total(aim), change: 'reps' }
+        text = loaded ? `Time to step up: same ${weight} ${unit}, ${aim} reps${repWord}. At ${hi}, add weight.` : `Time to step up: ${aim} reps${repWord}.`
+      }
     }
-    const last3 = history.slice(-3)
-    const stalled =
-      last3.length === 3 && lift.measure !== 'min' && last3.every((d) => liftWeight(d.lift) === weight && d.lift.reps === lift.reps && (d.lift.duration ?? null) === (lift.duration ?? null))
+    // Stalled: still at the same numbers after the hold was up (4+ sessions running).
+    const stalled = lift.measure !== 'min' && sessionsAtNumbers(lift, history.slice(0, -1).map((d) => d.lift), DEFAULT_BODY_KG) > HOLD_SESSIONS
     return {
       name: lift.name,
       group,
@@ -482,7 +518,7 @@ export function exercisesFor(
   for (const e of library) {
     const k = e.name.toLowerCase()
     if (e.group !== group || picks.has(k)) continue
-    picks.set(k, { name: e.name, credit: setCredit(e.name, library), times: 0, lastDay: null, atYourGym: !gym || e.gyms.includes('any') || e.gyms.includes(gym) })
+    picks.set(k, { name: e.name, credit: setCredit(e.name, library), times: 0, lastDay: null, atYourGym: atGym(e, gym) })
   }
   return [...picks.entries()]
     .filter(([k, p]) => !no.has(k) && p.credit > 0)

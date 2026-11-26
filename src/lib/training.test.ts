@@ -47,26 +47,42 @@ describe('weekly coverage', () => {
 
 describe('progression', () => {
   const plan = (l: Partial<Lift>) => liftPlans([session('2026-11-12', [l])], EXERCISE_LIBRARY, '2026-11-12')[0]
-  it('adds reps at the low end of the range', () => {
-    expect(plan({ name: 'Plate-loaded chest press', weight: 95, reps: 7, sets: 4 }).next).toEqual({ weight: 95, reps: 8, change: 'reps' })
+  /** The same lift 3 sessions running, so the hold is up and the next step is due. */
+  const due = (l: Partial<Lift>) => liftPlans([session('2026-11-05', [l]), session('2026-11-08', [l]), session('2026-11-12', [l])], EXERCISE_LIBRARY, '2026-11-12')[0]
+  it('holds new numbers for 3 sessions before stepping up', () => {
+    const l = { name: 'Plate-loaded chest press', weight: 95, reps: 8, sets: 4 }
+    expect(plan(l).next).toEqual({ weight: 95, reps: 8, change: 'hold' })
+    expect(plan(l).text).toMatch(/session 2 of 3.*after 2 more/)
+    const two = liftPlans([session('2026-11-08', [l]), session('2026-11-12', [l])], EXERCISE_LIBRARY, '2026-11-12')[0]
+    expect(two.text).toMatch(/session 3 of 3.*after this one/)
   })
-  it('adds 5 lb and drops to the bottom of the range at the top', () => {
-    const p = plan({ name: 'Plate-loaded chest press', weight: 95, reps: 10, sets: 4 })
+  it('then adds 2 reps at the same weight, up to 12', () => {
+    expect(due({ name: 'Plate-loaded chest press', weight: 95, reps: 8, sets: 4 }).next).toEqual({ weight: 95, reps: 10, change: 'reps' })
+    expect(due({ name: 'Plate-loaded chest press', weight: 95, reps: 11, sets: 4 }).next).toEqual({ weight: 95, reps: 12, change: 'reps' })
+  })
+  it('at 12 reps adds weight and drops to the bottom of the range', () => {
+    const p = due({ name: 'Plate-loaded chest press', weight: 95, reps: 12, sets: 4 })
     expect(p.next).toEqual({ weight: 100, reps: 6, change: 'weight' })
     expect(p.text).toMatch(/100 lb.*6 reps/)
+    // Smaller lifts drop to 8.
+    expect(due({ name: 'Dumbbell curl', weight: 20, reps: 12, sets: 4 }).next).toEqual({ weight: 25, reps: 8, change: 'weight' })
   })
   it('takes assist away on assisted machines', () => {
-    expect(plan({ name: 'Assisted pull-up', weight: 30, reps: 10, sets: 4, assisted: true }).next.weight).toBe(25)
+    expect(due({ name: 'Assisted pull-up', weight: 30, reps: 12, sets: 4, assisted: true }).next.weight).toBe(25)
   })
   it('uses reps per side when alternating and steps one kettlebell size', () => {
-    const p = plan({ name: 'Double kettlebell split squat', weight: 16, unit: 'kg', reps: 20, sets: 2, bells: 2, side: 'both' })
+    const p = due({ name: 'Double kettlebell split squat', weight: 16, unit: 'kg', reps: 24, sets: 2, bells: 2, side: 'both' })
     expect(p.next).toEqual({ weight: 20, reps: 12, change: 'weight' })
     expect(nextWeight({ name: 'Dumbbell curl', weight: 10, unit: 'kg' })).toBe(12.5)
   })
-  it('flags 3 sessions at the same numbers', () => {
+  it('builds to the bottom of the range right after a weight jump', () => {
+    expect(plan({ name: 'Plate-loaded chest press', weight: 100, reps: 5, sets: 4 }).next).toEqual({ weight: 100, reps: 6, change: 'reps' })
+  })
+  it('flags a lift still at the same numbers after the hold (4 sessions)', () => {
     const l = { name: 'Barbell bench press', weight: 135, reps: 8, sets: 3 }
-    const ps = liftPlans([session('2026-11-05', [l]), session('2026-11-08', [l]), session('2026-11-11', [l])], EXERCISE_LIBRARY, '2026-11-12')
-    expect(ps[0].stalled).toBe(true)
+    const at = (n: number) => liftPlans(Array.from({ length: n }, (_, i) => session(`2026-11-0${i + 1}`, [l])), EXERCISE_LIBRARY, '2026-11-12')[0].stalled
+    expect(at(3)).toBe(false)
+    expect(at(4)).toBe(true)
   })
 })
 
@@ -94,9 +110,12 @@ describe('exercise picks', () => {
 
 describe('timed lifts and cardio', () => {
   const plan = (l: Partial<Lift>) => liftPlans([session('2026-11-12', [l])], EXERCISE_LIBRARY, '2026-11-12')[0]
-  it('builds holds by 5 s up to a minute, then asks for harder', () => {
-    expect(plan({ name: 'Hollow hold', measure: 's', duration: 30, sets: 3 }).next.reps).toBe(35)
-    expect(plan({ name: 'Hollow hold', measure: 's', duration: 60, sets: 3 }).text).toMatch(/harder/)
+  it('holds a hold for 3 sessions, then builds by 5 s up to a minute, then asks for harder', () => {
+    const h = (duration: number) => ({ name: 'Hollow hold', measure: 's' as const, duration, sets: 3 })
+    expect(plan(h(30)).next).toMatchObject({ reps: 30, change: 'hold' })
+    const due = (duration: number) => liftPlans([session('2026-11-05', [h(duration)]), session('2026-11-08', [h(duration)]), session('2026-11-12', [h(duration)])], EXERCISE_LIBRARY, '2026-11-12')[0]
+    expect(due(30).next.reps).toBe(35)
+    expect(due(60).text).toMatch(/harder/)
   })
   it('counts hold sets toward abs', () => {
     const w = weekCoverage([session('2026-11-12', [{ name: 'Hollow hold', measure: 's', duration: 30, sets: 3 }])], EXERCISE_LIBRARY, '2026-11-12')
@@ -110,7 +129,8 @@ describe('timed lifts and cardio', () => {
     expect(hardCardioThisWeek([session('2026-11-12', [{ name: 'Row machine', measure: 'min', duration: 5, sets: 1 }])], '2026-11-12')).toBe(0)
   })
   it('two bells moved together keep every rep per arm', () => {
-    const p = plan({ name: 'Double kettlebell split squat', weight: 16, unit: 'kg', reps: 10, sets: 2, bells: 2 })
+    const l = { name: 'Double kettlebell split squat', weight: 16, unit: 'kg' as const, reps: 12, sets: 2, bells: 2 as const }
+    const p = liftPlans([session('2026-11-05', [l]), session('2026-11-08', [l]), session('2026-11-12', [l])], EXERCISE_LIBRARY, '2026-11-12')[0]
     expect(p.next).toEqual({ weight: 20, reps: 6, change: 'weight' })
   })
 })
@@ -159,20 +179,21 @@ describe('prefill from last time', () => {
     session('2026-11-05', [{ name: 'Plate-loaded chest press', weight: 90, reps: 10, sets: 4 }]),
     session('2026-11-12', [{ name: 'Plate-loaded chest press', weight: 95, reps: 10, sets: 4 }]),
   ]
-  it('suggests the next step and the change from last time', () => {
+  it('suggests repeating new numbers, with no change from last time', () => {
     const s = suggestFromHistory('plate-loaded chest press', ex, EXERCISE_LIBRARY)!
     expect(s.last).toMatchObject({ day: '2026-11-12', weight: 95, reps: 10, sets: 4 })
-    expect(s.fill).toMatchObject({ weight: 100, reps: 6, sets: 4, unit: 'lb' })
-    expect(s.delta).toEqual({ weight: 5, amount: -4 })
+    expect(s.fill).toMatchObject({ weight: 95, reps: 10, sets: 4, unit: 'lb' })
+    expect(s.delta).toEqual({ weight: 0, amount: 0 })
   })
   it('ignores the session being edited and returns null for something new', () => {
     expect(suggestFromHistory('Plate-loaded chest press', ex, EXERCISE_LIBRARY, ex[1].id)!.last.weight).toBe(90)
     expect(suggestFromHistory('Hollow hold', ex, EXERCISE_LIBRARY)).toBeNull()
   })
-  it('adds reps at the same weight below the top of the range', () => {
-    const s = suggestFromHistory('Assisted pull-up', [session('2026-11-12', [{ name: 'Assisted pull-up', weight: 30, reps: 6, sets: 4, assisted: true }])], EXERCISE_LIBRARY)!
-    expect(s.fill).toMatchObject({ weight: 30, reps: 7, assisted: true })
-    expect(s.delta).toEqual({ weight: 0, amount: 1 })
+  it('adds 2 reps at the same weight once the hold is up', () => {
+    const l = { name: 'Assisted pull-up', weight: 30, reps: 6, sets: 4, assisted: true }
+    const s = suggestFromHistory('Assisted pull-up', [session('2026-11-05', [l]), session('2026-11-08', [l]), session('2026-11-12', [l])], EXERCISE_LIBRARY)!
+    expect(s.fill).toMatchObject({ weight: 30, reps: 8, assisted: true })
+    expect(s.delta).toEqual({ weight: 0, amount: 2 })
   })
 })
 
@@ -184,19 +205,25 @@ describe('exercise score: tier × progression', () => {
     const ex = [session('2026-11-09', [L({})]), session('2026-11-12', [L({ reps: 10, sets: 3 })])]
     expect(weekCoverage(ex, EXERCISE_LIBRARY, '2026-11-12', '2026-11-12').find((g) => g.group === 'Arms')?.sets).toBe(2.5)
   })
-  it('a bit harder counts in full; repeating counts 0.9, then 0.8 on the third time', () => {
-    expect(p({ reps: 13 }, [{}]).effort).toBe(1)
+  it('repeating counts in full for 3 sessions, then 0.9 and 0.8 once a step up was due', () => {
+    expect(p({ reps: 10 }, [{ reps: 8 }]).effort).toBe(1)
     expect(p({}, []).effort).toBe(1)
-    expect(p({}, [{}]).effort).toBe(0.9)
-    expect(p({}, [{}, {}]).effort).toBe(0.8)
+    expect(p({}, [{}]).effort).toBe(1)
+    expect(p({}, [{}, {}]).effort).toBe(1)
+    expect(p({}, [{}, {}, {}]).effort).toBe(0.9)
+    expect(p({}, [{}, {}, {}, {}]).effort).toBe(0.8)
   })
-  it('the planned step up in weight counts in full when it reaches the bottom of the range', () => {
-    expect(p({ weight: 20, reps: 10 }, [{ weight: 15, reps: 15 }]).effort).toBe(1)
-    expect(p({ weight: 20, reps: 5 }, [{ weight: 15, reps: 15 }]).effort).toBe(0.5)
+  it('reps past 12 at the same weight are not a step up', () => {
+    expect(p({ reps: 15 }, [{ reps: 12 }]).why).toMatch(/same numbers/)
+    expect(p({ reps: 15 }, [{ reps: 12 }, { reps: 12 }, { reps: 12 }]).effort).toBe(0.9)
+  })
+  it('more weight with reps back at the bottom of the range counts in full', () => {
+    expect(p({ weight: 20, reps: 8 }, [{ weight: 15, reps: 12 }]).effort).toBe(1)
+    expect(p({ weight: 20, reps: 4 }, [{ weight: 15, reps: 12 }]).effort).toBe(0.5)
   })
   it('lighter never gets full credit; holds compare seconds', () => {
     expect(p({ weight: 10 }, [{}]).effort).toBe(0.67)
-    expect(p({ weight: 10, reps: 20 }, [{}]).effort).toBe(0.85)
+    expect(p({ weight: 10, reps: 20 }, [{ reps: 10 }]).effort).toBe(0.8)
     expect(p({ name: 'Hollow hold', measure: 's', duration: 30, reps: null, weight: null }, [{ name: 'Hollow hold', measure: 's', duration: 40, reps: null, weight: null }]).effort).toBe(0.75)
   })
   it('more assist on an assisted machine counts as lighter', () => {
