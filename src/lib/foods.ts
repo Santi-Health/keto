@@ -86,8 +86,9 @@ export interface LogEntry {
   unit: string
   grams: number
   nutrients: Nutrients
-  /** tz: the time zone it was logged in (the day it counts on, wherever it's viewed later). looksRight: you said a flagged amount is correct. */
-  meta: { approximate?: boolean; estimated?: boolean; tz?: string; looksRight?: boolean }
+  /** quickDay: a whole-day estimate from Quick day (calories and carb level only).
+   * tz: the time zone it was logged in (the day it counts on, wherever it's viewed later). looksRight: you said a flagged amount is correct. */
+  meta: { approximate?: boolean; estimated?: boolean; tz?: string; looksRight?: boolean; quickDay?: boolean }
   updated_at: string
   deleted_at: string | null
 }

@@ -77,3 +77,16 @@ describe('travel gym and supermans', () => {
     expect(setCredit('Superman', EXERCISE_LIBRARY)).toBe(0.5)
   })
 })
+
+describe('other names for an exercise', () => {
+  it('treats "Chest press dumbells" as the built-in dumbbell chest press, with its picture and full credit', async () => {
+    const { findLift, setCredit, liftKey, libraryFor, EXERCISE_LIBRARY } = await import('./library')
+    expect(findLift('Chest press dumbells', EXERCISE_LIBRARY)).toMatchObject({ name: 'Dumbbell chest press', group: 'Chest', photos: { any: 'dbpress' } })
+    expect(setCredit('Chest press dumbells', EXERCISE_LIBRARY)).toBe(1)
+    expect(liftKey('Chest press dumbells', EXERCISE_LIBRARY)).toBe('dumbbell chest press')
+    // Your own entry with that name gives way to the built-in one in the picker.
+    const mine = [{ id: 'custom-chest-press-dumbells', name: 'Chest press dumbells', group: 'Chest', gyms: ['41' as const] }]
+    expect(libraryFor(undefined, mine).filter((e) => /chest press dumb/i.test(e.name))).toEqual([])
+    expect(findLift('Superman', EXERCISE_LIBRARY)?.photos).toEqual({ any: 'superman' })
+  })
+})

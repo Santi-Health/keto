@@ -157,6 +157,8 @@ export interface Lift {
    */
   setAmounts?: number[]
   note?: string
+  /** Logged with Quick sets: only the muscle group and how many sets, each counted in full (no weights or reps). */
+  quick?: true
 }
 
 export type LiftSide = 'left' | 'right' | 'both'

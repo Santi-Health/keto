@@ -18,6 +18,8 @@ export interface LibraryExercise {
    * Missing means 1; lifts you added yourself count 0.75 (see setCredit).
    */
   credit?: number
+  /** Other names you've logged it under; they count as this exercise (history, credit and picture). */
+  aliases?: string[]
   /** A second group it trains hard enough to count, at this share of each set (step-ups and split squats load the glutes). */
   also?: { group: string; share: number }
 }
@@ -43,11 +45,12 @@ export const EXERCISE_LIBRARY: LibraryExercise[] = [
   { id: 'hipabd', credit: 0.5, name: 'Hip abduction / adduction', group: 'Hamstrings / glutes', gyms: ['41'], muscles: 'outer hips (abductors), inner thighs (adductors)', photos: { '41': 'hipabd-41' } },
   // Lower back first (spinal erectors), with glutes, hamstrings and rear shoulders; the same move as yoga's locust
   // pose, so it helps backbends. A bodyweight hold you can't load much: it counts like other stability work.
-  { id: 'superman', credit: 0.5, name: 'Superman', group: 'Hamstrings / glutes', gyms: ['any'], measure: 's', muscles: 'lower back (spinal erectors), glutes, hamstrings, rear shoulders' },
+  { id: 'superman', credit: 0.5, name: 'Superman', group: 'Hamstrings / glutes', gyms: ['any'], measure: 's', muscles: 'lower back (spinal erectors), glutes, hamstrings, rear shoulders', photos: { any: 'superman' } },
   { id: 'backext', credit: 0.75, name: 'Back extension / roman chair', group: 'Hamstrings / glutes', gyms: ['41', 'MP2'], muscles: 'lower back, glutes, hamstrings', photos: { '41': 'backext-41', any: 'backext' } },
   { id: 'chestpress', name: 'Chest press (Matrix)', group: 'Chest', gyms: ['41'], muscles: 'chest, triceps, front shoulders', photos: { '41': 'chestpress-41' } },
   { id: 'inclpress', name: 'Incline press (Matrix)', group: 'Chest', gyms: ['41'], muscles: 'upper chest, front shoulders, triceps', photos: { '41': 'inclpress-41' } },
   { id: 'pecfly', credit: 0.75, name: 'Pec fly (Matrix)', group: 'Chest', gyms: ['41'], muscles: 'chest', photos: { '41': 'pecfly-41' } },
+  { id: 'dbpress', name: 'Dumbbell chest press', aliases: ['Chest press dumbells', 'Chest press dumbbells', 'Dumbbell bench press', 'Dumbell chest press'], group: 'Chest', gyms: ['any'], muscles: 'chest, triceps, front shoulders', photos: { any: 'dbpress' } },
   { id: 'benchbar', name: 'Barbell bench press', group: 'Chest', gyms: ['41', 'MP2'], muscles: 'chest, triceps, front shoulders', photos: { '41': 'benchbar-41', MP2: 'benchbar-mp2' } },
   { id: 'platechest', name: 'Plate-loaded chest press', group: 'Chest', gyms: ['MP2'], muscles: 'chest, triceps, front shoulders', photos: { MP2: 'benchbar-mp2' } },
   { id: 'pushup', credit: 0.75, name: 'Push-up', group: 'Chest', gyms: ['any'], muscles: 'chest, triceps, core', photos: { any: 'pushup' } },
@@ -105,7 +108,9 @@ export const atGym = (e: Pick<LibraryExercise, 'gyms'>, gym?: GymId) => !gym || 
 
 /** Exercises available at a gym (or all of them when no gym is chosen, or at a travel gym), yours added after the built-in ones. */
 export function libraryFor(gym?: GymId, custom: LibraryExercise[] = []): LibraryExercise[] {
-  return [...EXERCISE_LIBRARY, ...custom].filter((e) => atGym(e, gym))
+  // Your own entries that the list now has built in (by name or another name for it) give way to the built-in one.
+  const yours = custom.filter((c) => !findLift(c.name, EXERCISE_LIBRARY))
+  return [...EXERCISE_LIBRARY, ...yours].filter((e) => atGym(e, gym))
 }
 
 const key = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
@@ -134,7 +139,12 @@ function distance(a: string, b: string): number {
 /** The exact list entry for a name, ignoring case and punctuation. */
 export function findLift(name: string, list: LibraryExercise[]): LibraryExercise | undefined {
   const k = key(name)
-  return list.find((e) => key(e.name) === k)
+  return list.find((e) => key(e.name) === k) ?? list.find((e) => e.aliases?.some((a) => key(a) === k))
+}
+
+/** One key per exercise for its history: a name you logged it under joins the built-in name's history. */
+export function liftKey(name: string, list: LibraryExercise[]): string {
+  return (findLift(name, list)?.name ?? name).trim().toLowerCase()
 }
 
 /**
@@ -186,9 +196,10 @@ export function groupForNew(name: string): string {
 }
 
 /** Lifts that aren't in the list yet, made into entries for it (one per name). */
-export function newLibraryEntries(lifts: { name: string; gym?: GymId; measure?: 'reps' | 's' | 'min'; group?: string }[], list: LibraryExercise[]): LibraryExercise[] {
+export function newLibraryEntries(lifts: { name: string; gym?: GymId; measure?: 'reps' | 's' | 'min'; group?: string; quick?: true }[], list: LibraryExercise[]): LibraryExercise[] {
   const out: LibraryExercise[] = []
   for (const l of lifts) {
+    if (l.quick) continue
     const name = tidyLiftName(l.name)
     if (!name || findLift(name, [...list, ...out])) continue
     const measure = l.measure && l.measure !== 'reps' ? l.measure : measureForNew(name)

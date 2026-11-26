@@ -1,6 +1,6 @@
 import { entryDay } from './time'
 import { liftKg, liftUnit, liftWeight, repsPerSide, type Exercise, type Lift } from './exercise'
-import { atGym, findLift, groupForNew, setCredit, type LibraryExercise } from './library'
+import { atGym, findLift, groupForNew, liftKey, setCredit, type LibraryExercise } from './library'
 
 /**
  * What the last week of lifting covered and what each lift should do next.
@@ -186,8 +186,10 @@ export interface ScoredLift extends Done {
 export function scoreLifts(exercises: Exercise[], library: LibraryExercise[], bodyKg = DEFAULT_BODY_KG): ScoredLift[] {
   const history = new Map<string, Lift[]>()
   return liftsSince(exercises, '0000-01-01').map((d) => {
-    const k = d.lift.name.trim().toLowerCase()
+    const k = liftKey(d.lift.name, library)
     const prev = history.get(k) ?? []
+    // Quick sets carry no weights or reps to compare: each set counts in full.
+    if (d.lift.quick) return { ...d, tier: 1, effort: 1, perSet: 1, why: 'quick sets: counted in full' }
     const p = progressionScore(d.lift, prev, library, bodyKg)
     history.set(k, [...prev, d.lift])
     const tier = setCredit(d.lift.name, library)
@@ -200,10 +202,10 @@ export function scoreLifts(exercises: Exercise[], library: LibraryExercise[], bo
  * did it (before the session being edited, `excludeId`).
  */
 export function scoreLiftDraft(l: Lift, exercises: Exercise[], library: LibraryExercise[], excludeId?: string, bodyKg = DEFAULT_BODY_KG) {
-  const k = l.name.trim().toLowerCase()
-  if (!k) return null
+  if (!l.name.trim()) return null
+  const k = liftKey(l.name, library)
   const prev = liftsSince(exercises.filter((e) => e.id !== excludeId), '0000-01-01')
-    .filter((d) => d.lift.name.trim().toLowerCase() === k)
+    .filter((d) => liftKey(d.lift.name, library) === k)
     .map((d) => d.lift)
   const tier = setCredit(l.name, library)
   const p = progressionScore(l, prev, library, bodyKg)
@@ -313,7 +315,9 @@ export function liftPlans(exercises: Exercise[], library: LibraryExercise[], tod
   const recent = liftsSince(exercises, '0000-01-01')
   const byName = new Map<string, Done[]>()
   for (const d of recent) {
-    const k = d.lift.name.trim().toLowerCase()
+    // Quick sets have no numbers to plan from.
+    if (d.lift.quick) continue
+    const k = liftKey(d.lift.name, library)
     byName.set(k, [...(byName.get(k) ?? []), d])
   }
   const from = shift(today, -20)
@@ -413,12 +417,12 @@ export interface LiftSuggestion {
  * session being edited): the progression's next numbers and how they differ. Null when you've never done it.
  */
 export function suggestFromHistory(name: string, exercises: Exercise[], library: LibraryExercise[], excludeId?: string): LiftSuggestion | null {
-  const k = name.trim().toLowerCase()
-  if (!k) return null
+  if (!name.trim()) return null
+  const k = liftKey(name, library)
   const history = liftsSince(
     exercises.filter((e) => e.id !== excludeId),
     '0000-01-01',
-  ).filter((d) => d.lift.name.trim().toLowerCase() === k)
+  ).filter((d) => liftKey(d.lift.name, library) === k)
   if (!history.length) return null
   const p = planFromHistory(history, library)
   const l = p.last
@@ -510,8 +514,8 @@ export function exercisesFor(
   const history = liftsSince(exercises, shift(today, -89))
   const picks = new Map<string, ExercisePick>()
   for (const d of history) {
-    if (groupOf(d.lift.name, library, d.lift.group) !== group) continue
-    const k = d.lift.name.trim().toLowerCase()
+    if (d.lift.quick || groupOf(d.lift.name, library, d.lift.group) !== group) continue
+    const k = liftKey(d.lift.name, library)
     const p = picks.get(k) ?? { name: d.lift.name.trim(), credit: setCredit(d.lift.name, library), times: 0, lastDay: null, atYourGym: true }
     picks.set(k, { ...p, times: p.times + 1, lastDay: d.day })
   }

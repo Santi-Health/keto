@@ -20,6 +20,7 @@ import { ExerciseSheet } from '../components/ExerciseSheet'
 import { TrainingCard } from '../components/TrainingCard'
 import { InstallCard } from '../components/InstallCard'
 import { ReadingSheet } from '../components/ReadingSheet'
+import { QuickDaySheet, QuickSetsSheet } from '../components/QuickLogSheets'
 import { ReadingsCard } from '../components/ReadingsCard'
 import { Molecule } from '../components/Molecules'
 import { Bar, Ring } from '../components/Progress'
@@ -73,6 +74,7 @@ export function Today({ profile, targets, onOpenSettings, onToggleRefeed, onNavi
   const [confirmDiscard, setConfirmDiscard] = useState(false)
   const draft = useNewDraft()
   const [readingSheet, setReadingSheet] = useState<{ kind?: ReadingKind } | null>(null)
+  const [quickSheet, setQuickSheet] = useState<'day' | 'sets' | null>(null)
   const [importing, setImporting] = useState(false)
   const [importMessage, setImportMessage] = useState<string | null>(null)
 
@@ -523,6 +525,12 @@ export function Today({ profile, targets, onOpenSettings, onToggleRefeed, onNavi
               <button type="button" style={{ color: 'var(--text)' }} onClick={() => onNavigate('add')}>
                 Saved meal
               </button>
+              <button type="button" style={{ color: 'var(--text)' }} onClick={() => setQuickSheet('day')}>
+                Quick day 🌴
+              </button>
+              <button type="button" style={{ color: 'var(--text)' }} onClick={() => setQuickSheet('sets')}>
+                Quick sets
+              </button>
             </div>
           </section>
           )}
@@ -628,6 +636,8 @@ export function Today({ profile, targets, onOpenSettings, onToggleRefeed, onNavi
           <GlucoseDayCard day={day} />
         </div>
       )}
+      {quickSheet === 'day' && <QuickDaySheet onClose={() => setQuickSheet(null)} />}
+      {quickSheet === 'sets' && <QuickSetsSheet onClose={() => setQuickSheet(null)} />}
       {readingSheet && (
         <ReadingSheet
           weightUnit={profile.weightUnit}

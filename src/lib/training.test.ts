@@ -253,3 +253,13 @@ describe('7-day bars by age', () => {
     expect(chest.sets).toBe(9)
   })
 })
+
+describe('history under another name', () => {
+  it('continues the progression when you switch to the built-in name', () => {
+    const old = { name: 'Chest press dumbells', weight: 30, reps: 10, sets: 4 }
+    const now = { name: 'Dumbbell chest press', weight: 30, reps: 10, sets: 4 }
+    const ps = liftPlans([session('2026-11-20', [old]), session('2026-11-25', [now])], EXERCISE_LIBRARY, '2026-11-26')
+    expect(ps).toHaveLength(1)
+    expect(ps[0].text).toMatch(/session 3 of 3/)
+  })
+})

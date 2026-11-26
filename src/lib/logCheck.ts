@@ -34,7 +34,8 @@ export function entriesToCheck(logs: LogEntry[], foodById: Record<string, Pick<F
   const recent = new Set(lastDays(RECENT_DAYS, today))
   const out: FlaggedEntry[] = []
   for (const entry of logs) {
-    if (entry.meta?.looksRight) continue
+    // A quick day is a whole day on purpose; nothing to double-check.
+    if (entry.meta?.looksRight || entry.meta?.quickDay) continue
     if (seasonings.has(entry)) {
       out.push({ entry, reason: 'seasoning' })
       continue
