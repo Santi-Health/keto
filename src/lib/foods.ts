@@ -49,6 +49,8 @@ export interface FoodMeta {
   sections?: ('fruits_nuts' | 'picada' | 'desserts' | 'condiments')[]
   /** The portion the Add buttons log by default ("6 oz"), when the label serving isn't what the user eats. Amount 0: use the label serving. */
   portion?: { amount: number; unit: string }
+  /** Checks you marked "Looks right" on the My foods page (by code), so they stop showing. */
+  checkOk?: string[]
   /** Foods logged along with this one from its button (oil, salt, pepper with egg whites), when the user chose them. */
   pairs?: string[]
 }

@@ -32,7 +32,14 @@ export function FoodSheetCard() {
 
   return (
     <section className="card">
-      <h2>My foods spreadsheet</h2>
+      <h2>My foods</h2>
+      <p className="small" style={{ marginTop: 0 }}>
+        <button type="button" className="btn" onClick={() => (window.location.hash = 'foods')}>
+          Review my foods
+        </button>
+      </p>
+      <p className="muted small">Every food per the portion you log, with anything that doesn't add up flagged. Tap to edit; one tap to put a food in Condiments, Keto desserts and the rest.</p>
+      <div className="section-label">Spreadsheet</div>
       <p className="muted small" style={{ marginTop: 0 }}>
         Every food and drink ({count}) with its names, where it shows on Add, portions and nutrition per 100 g. Open it in Google Sheets or Excel, edit the
         cells, save as CSV and upload it here. You see every change before it’s saved. Columns the app works out, like “shows as” and “shows under”, are for reading only; to move a food, edit “usual meals” or “sections”.

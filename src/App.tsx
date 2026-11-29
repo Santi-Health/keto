@@ -1,3 +1,4 @@
+import { MyFoods } from './screens/MyFoods'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { DataProvider, useData } from './lib/data'
@@ -21,7 +22,7 @@ import { Settings } from './screens/Settings'
 import { Today } from './screens/Today'
 import { CustomLiftsContext, type LibraryExercise } from './lib/library'
 
-type Tab = 'today' | 'log' | 'add' | 'coach' | 'settings' | 'report'
+type Tab = 'today' | 'log' | 'add' | 'coach' | 'settings' | 'report' | 'foods'
 
 const icon = (d: string) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -42,7 +43,7 @@ const getRoute = (): { tab: Tab; param: string | null; focus: string | null } =>
   const [raw, param = null, focus = null] = window.location.hash.slice(1).split('/') as [string, string?, string?]
   // Insights became Coach; old links and bookmarks still land somewhere useful.
   const tab = (raw === 'insights' ? 'coach' : raw) as Tab
-  return TABS.some((t) => t.id === tab) || tab === 'report' ? { tab, param, focus } : { tab: 'today', param: null, focus: null }
+  return TABS.some((t) => t.id === tab) || tab === 'report' || tab === 'foods' ? { tab, param, focus } : { tab: 'today', param: null, focus: null }
 }
 
 const isDate = (s: string | null): s is string => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s)
@@ -153,6 +154,7 @@ function Tracker({ session, recovering = false, onPassphraseChanged = () => {} }
             onLogged={() => go(isDate(param) ? `log/${param}` : 'today')}
           />
         )}
+        {tab === 'foods' && <MyFoods onBack={() => go('settings')} />}
         {tab === 'report' && (
           <Report
             profile={profile}
@@ -175,7 +177,7 @@ function Tracker({ session, recovering = false, onPassphraseChanged = () => {} }
       </main>
       <nav className="nav no-print" aria-label="Main">
         {TABS.map((t) => (
-          <button key={t.id} type="button" aria-current={tab === t.id || (tab === 'report' && t.id === 'coach') ? 'page' : undefined} onClick={() => go(t.id)}>
+          <button key={t.id} type="button" aria-current={tab === t.id || (tab === 'report' && t.id === 'coach') || (tab === 'foods' && t.id === 'settings') ? 'page' : undefined} onClick={() => go(t.id)}>
             {t.icon}
             {t.label}
           </button>
