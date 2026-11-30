@@ -118,6 +118,9 @@ const VERDICT_CLS: Record<Shown, string> = { green: 'good', yellow: 'close', red
 /** A week still under way isn't judged yet: only a goal already met shows ✓. */
 const live = (l: Light, now: boolean): Shown => (now && l !== 'green' ? 'progress' : l)
 
+/** The week overall; a week under way stays in progress, since food is judged once Sunday is finished. */
+const weekMark = (w: { lift: Light; eat: Light; now: boolean }): Shown => (w.now ? 'progress' : overall(w.lift, w.eat))
+
 /** The week overall: ✓ when lifting and food are both met, ✗ when both missed by more than 10%, ◐ between. */
 function overall(lift: Light, eat: Light): Light {
   const parts = [lift, eat].filter((l) => l !== 'none')
@@ -211,16 +214,16 @@ export function PlanWeeksCard({ profile, targets, onUpdateProfile }: { profile: 
             <div key={w.week}>
               <button
                 type="button"
-                className={`past-week ${VERDICT_CLS[live(overall(w.lift, w.eat), w.now)]}`}
+                className={`past-week ${VERDICT_CLS[weekMark(w)]}`}
                 aria-expanded={open === w.week}
                 onClick={() => setOpen(open === w.week ? null : w.week)}
               >
                 <span
                   className="past-mark"
-                  aria-label={`Week ${w.week}: ${MARK[live(overall(w.lift, w.eat), w.now)].word}`}
-                  style={live(overall(w.lift, w.eat), w.now) === 'progress' ? { background: 'var(--border)', color: 'var(--text)' } : undefined}
+                  aria-label={`Week ${w.week}: ${MARK[weekMark(w)].word}`}
+                  style={weekMark(w) === 'progress' ? { background: 'var(--border)', color: 'var(--text)' } : undefined}
                 >
-                  {MARK[live(overall(w.lift, w.eat), w.now)].mark}
+                  {MARK[weekMark(w)].mark}
                 </span>
                 <span>
                   Week {w.week} · {range(w.start, w.end)}
@@ -231,7 +234,7 @@ export function PlanWeeksCard({ profile, targets, onUpdateProfile }: { profile: 
                   <Mark light={live(w.lift, w.now)} label="Lifting" />
                   <span style={{ width: 6 }} />
                   <Strawberry />
-                  <Mark light={live(w.eat, w.now)} label="Food" />
+                  <Mark light={w.now ? 'progress' : w.eat} label="Food" />
                 </span>
               </button>
               {open === w.week && (
@@ -259,8 +262,9 @@ export function PlanWeeksCard({ profile, targets, onUpdateProfile }: { profile: 
         })}
       </div>
       <p className="muted small" style={{ marginBottom: 0 }}>
-        Dumbbell: the week's sets per muscle group. Strawberry: average deficit 500+ kcal and protein 150+ g a day (finished days only). ✓ met · ◐
-        short by 10% or less · ✗ short by more. The left mark is the week overall: ✓ both met, ✗ both missed, ◐ between; … the week is still in progress (judged once it ends). Tap a week for its bars.
+        Weeks run Monday to Sunday. Dumbbell: sets per muscle group, ✓ as soon as every group has its sets. Strawberry: average deficit 500+ kcal
+        and protein 150+ g a day, judged once Sunday is finished. ✓ met · ◐ short by 10% or less · ✗ short by more · … in progress. The left mark
+        is the week overall: ✓ both met, ✗ both missed, ◐ between. Tap a week for its bars.
       </p>
     </section>
   )

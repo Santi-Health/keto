@@ -17,7 +17,7 @@ import { scansOf } from '../lib/bodyScan'
 import { suggestFixes } from '../lib/suggest'
 import { liveFatBudget, localDate, type Targets } from '../lib/targets'
 import { entryDay } from '../lib/time'
-import { exercisesFor, groupsDue, hardCardioThisWeek, liftDaysThisWeek, liftPlans, liftStreak, weekCoverage } from '../lib/training'
+import { exercisesFor, groupsDue, hardCardioThisWeek, liftDaysThisWeek, liftPlans, liftStreak, weekCoverage, weekStart } from '../lib/training'
 import { WeeklySetsBars } from '../components/WeeklySetsCard'
 import { GoalPlanCard } from '../components/GoalPlanCard'
 import { lastDays, type RangeDays } from '../lib/trends'
@@ -93,7 +93,7 @@ export function Coach({ profile, targets, weightUnit, onApplyLimit, onOpenReport
       : lastDays(7, yesterday).map((d) => dayEnergy({ day: d, bmr: targets.bmr!, logs: logsOn(d), exercises: exercisesOn(d), activity: activity[d] && !activity[d].deleted_at ? activity[d] : null }))
     const ketoOpts = { logs, exercises, netCarbLimit: targets.netCarbsG, proteinTarget: targets.proteinG, model: ketoModel.adjuster }
     const library = libraryFor(undefined, custom)
-    const coverage = weekCoverage(exercises, library, today, undefined, profile.weightKg)
+    const coverage = weekCoverage(exercises, library, today, weekStart(today), profile.weightKg)
     const due = groupsDue(coverage)
     // Every group short of its sets, the ones due next first, each with two exercises to fill it.
     const short = [...due, ...coverage.filter((g) => g.sets < g.target && !due.includes(g))]
@@ -234,16 +234,16 @@ export function Coach({ profile, targets, weightUnit, onApplyLimit, onOpenReport
                     </div>
                   ))}
                   <p className="muted small" style={{ marginBottom: 0 }}>
-                    Big lifts 6–10 reps, smaller and core 10–15: add reps to the top, then add weight and drop back down. Holds build to 60 s, then get harder.
+                    Same numbers for 3 sessions, then +2 reps up to 12; at 12, more weight and back to 6 reps (8 for smaller lifts). Holds step up the same way.
                   </p>
                 </>
               )}
               {s.id === 'training' && (
                 <>
                   <div className="section-label">
-                    Sets, last 7 days ({new Date(`${shift(today, -6)}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} – today)
+                    Sets this week (Monday {new Date(`${weekStart(today)}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} – Sunday)
                   </div>
-                  <WeeklySetsBars coverage={tips.coverage} aged />
+                  <WeeklySetsBars coverage={tips.coverage} />
                   {tips.picks.length > 0 && (
                     <>
                       <div className="section-label">Exercises for what's short</div>
