@@ -2,7 +2,7 @@ import { shiftDay } from './goalPlan'
 
 /**
  * Food over a run of finished days, judged on the two things that matter for the plan: an average deficit of 500+
- * kcal a day and an average of 150+ g of protein. The nutrition twin of the weekly sets card.
+ * kcal a day and an average of 130+ g of protein (your daily target). The nutrition twin of the weekly sets card.
  */
 
 export interface NutritionDay {
@@ -10,12 +10,14 @@ export interface NutritionDay {
   /** Food was logged that day. */
   logged: boolean
   refeed: boolean
+  /** Today, still under way: its deficit isn't counted yet, and its protein only once it has reached the goal. */
+  today?: boolean
   /** Burned minus eaten. */
   deficit: number
   protein: number
 }
 
-export const FOOD_GOALS = { deficitKcal: 500, proteinG: 150 }
+export const FOOD_GOALS = { deficitKcal: 500, proteinG: 130 }
 
 export interface FoodRow {
   key: 'deficit' | 'protein'
@@ -32,7 +34,7 @@ export interface FoodRow {
 }
 
 /** One row per goal for `days` (oldest first). */
-export function foodRows(days: NutritionDay[]): FoodRow[] {
+export function foodRows(days: NutritionDay[], proteinG: number = FOOD_GOALS.proteinG): FoodRow[] {
   const row = (key: FoodRow['key'], label: string, unit: string, goal: number, value: (d: NutritionDay) => number, counts: (d: NutritionDay) => boolean): FoodRow => {
     const used = days.filter(counts)
     const byAge = days.map(() => 0)
@@ -43,8 +45,8 @@ export function foodRows(days: NutritionDay[]): FoodRow[] {
     return { key, label, unit, avg, goal, days: used.length, byAge, met: avg != null && avg >= goal }
   }
   return [
-    row('deficit', 'Deficit', 'kcal', FOOD_GOALS.deficitKcal, (d) => d.deficit, (d) => d.logged && !d.refeed),
-    row('protein', 'Protein', 'g', FOOD_GOALS.proteinG, (d) => d.protein, (d) => d.logged),
+    row('deficit', 'Deficit', 'kcal', FOOD_GOALS.deficitKcal, (d) => d.deficit, (d) => d.logged && !d.refeed && !d.today),
+    row('protein', 'Protein', 'g', proteinG, (d) => d.protein, (d) => d.logged && (!d.today || d.protein >= proteinG)),
   ]
 }
 

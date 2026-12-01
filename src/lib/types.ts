@@ -20,6 +20,8 @@ export interface Profile {
   activityLevel: ActivityLevel
   /** Grams of protein per pound of body weight. */
   proteinPerLb: number
+  /** A fixed daily protein target in grams; when set it replaces weight × proteinPerLb. */
+  proteinTargetG?: number
   /** Calories a day to eat under your burn (a round number, e.g. 500); never more than 20% of burn. */
   deficitKcal: number
   /** Daily calorie ceiling, lifted on refeed days. Null for no ceiling. */

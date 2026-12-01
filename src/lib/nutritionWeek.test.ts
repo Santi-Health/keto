@@ -43,7 +43,17 @@ describe('food week', () => {
     const food = (deficit: number, protein: number) => foodLight(foodRows([day(0, { deficit, protein })]))
     expect(food(600, 160)).toBe('green')
     expect(food(460, 160)).toBe('yellow')
-    expect(food(600, 130)).toBe('red')
+    expect(food(600, 110)).toBe('red')
     expect(foodLight(foodRows([day(0, { logged: false })]))).toBe('none')
+  })
+})
+
+describe('today in the week', () => {
+  it('leaves today out until it is over, except protein once it is met', () => {
+    const rows = (t: Partial<NutritionDay>) => Object.fromEntries(foodRows([day(0, { deficit: 600, protein: 140 }), day(1, { today: true, ...t })], 130).map((r) => [r.key, r]))
+    // 2 pm, 60 g of protein and a big deficit so far: neither counts yet.
+    expect(rows({ deficit: 1500, protein: 60 })).toMatchObject({ deficit: { avg: 600, days: 1 }, protein: { avg: 140, days: 1 } })
+    // Protein already met: it counts.
+    expect(rows({ deficit: 1500, protein: 135 }).protein).toMatchObject({ days: 2 })
   })
 })

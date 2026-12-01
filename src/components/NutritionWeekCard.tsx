@@ -86,7 +86,7 @@ export function NutritionWeekCard({ day, profile, targets }: { day: string; prof
   const nutritionDay = useNutritionDay(targets.bmr, profile.refeedDate)
   const days = useMemo(() => windowDays(day, today).map(nutritionDay), [day, today, nutritionDay])
   // Without a burn there's no deficit to judge.
-  const rows = useMemo(() => foodRows(days).filter((r) => targets.bmr != null || r.key !== 'deficit'), [days, targets.bmr])
+  const rows = useMemo(() => foodRows(days, targets.proteinG).filter((r) => targets.bmr != null || r.key !== 'deficit'), [days, targets.bmr])
   const short = rows.filter((r) => !r.met).length
   return (
     <section className="card">
@@ -97,7 +97,7 @@ export function NutritionWeekCard({ day, profile, targets }: { day: string; prof
       <FoodBars rows={rows} aged />
       <p className="muted small" style={{ marginBottom: 0 }}>
         Daily averages, {fmtDay(days[0].day)} to {days[6].day === shiftDay(today, -1) ? 'yesterday' : fmtDay(days[6].day)}, over the days with food
-        logged. Goals: a deficit of 500+ kcal and 150+ g of protein a day. Today joins tomorrow, once it's finished.
+        logged. Goals: a deficit of 500+ kcal and {targets.proteinG}+ g of protein a day. Today joins tomorrow, once it's finished.
       </p>
     </section>
   )
@@ -192,15 +192,16 @@ export function PlanWeeksCard({ profile, targets, onUpdateProfile }: { profile: 
         // Lifting counts today's sets; food only finished days.
         const lifting = weekCoverage(exercises, library, w.end < today ? w.end : today, start, profile.weightKg)
         const foodDays: NutritionDay[] = []
-        for (let d = start; d <= w.end && d < today; d = shiftDay(d, 1)) foodDays.push(nutritionDay(d))
-        const food = foodRows(foodDays)
+        // Finished days, plus today once its protein is already met (its deficit waits until the day is over).
+        for (let d = start; d <= w.end && d <= today; d = shiftDay(d, 1)) foodDays.push(d === today ? { ...nutritionDay(d), today: true } : nutritionDay(d))
+        const food = foodRows(foodDays, targets.proteinG)
         const liftMarked = (profile.liftDoneWeeks ?? []).includes(w.week)
         const groupsMet = liftMarked ? lifting.length : lifting.filter((g) => g.sets >= g.target).length
         const foodMet = food.filter((r) => r.met).length
         return { week: w.week, start, end: w.end, now: w.state === 'now', lifting, liftMarked, groupsMet, food, foodMet, lift: liftLight(lifting, liftMarked), eat: foodLight(food) }
       })
       .reverse()
-  }, [plan, exercises, library, today, nutritionDay, profile.weightKg, profile.liftDoneWeeks])
+  }, [plan, exercises, library, today, nutritionDay, profile.weightKg, profile.liftDoneWeeks, targets.proteinG])
   const [open, setOpen] = useState<number | null>(null)
   if (!weeks.length) return null
   return (
@@ -263,7 +264,7 @@ export function PlanWeeksCard({ profile, targets, onUpdateProfile }: { profile: 
       </div>
       <p className="muted small" style={{ marginBottom: 0 }}>
         Weeks run Monday to Sunday. Dumbbell: sets per muscle group, ✓ as soon as every group has its sets. Strawberry: average deficit 500+ kcal
-        and protein 150+ g a day, judged once Sunday is finished. ✓ met · ◐ short by 10% or less · ✗ short by more · … in progress. The left mark
+        and protein at your daily target, judged once Sunday is finished. Today counts once it's over (its protein as soon as it's met). ✓ met · ◐ short by 10% or less · ✗ short by more · … in progress. The left mark
         is the week overall: ✓ both met, ✗ both missed, ◐ between. Tap a week for its bars.
       </p>
     </section>

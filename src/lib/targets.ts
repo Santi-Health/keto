@@ -134,7 +134,7 @@ export function computeTargets(
         `and plan a refeed after a few days like this.`
       : null
 
-  const proteinG = kgToLb(profile.weightKg) * profile.proteinPerLb
+  const proteinG = profile.proteinTargetG ?? kgToLb(profile.weightKg) * profile.proteinPerLb
   const netCarbsG = profile.netCarbLimitG
   const fatMinG = calories != null ? (calories * FAT_MIN_PCT) / 9 : null
   const fatG = calories != null ? fatBudget(calories, proteinG, netCarbsG, fatMinG!) : null

@@ -149,13 +149,14 @@ export function Settings({ profile, update, targets, session, sync, recovering, 
               onChange={(netCarbLimitG) => update({ netCarbLimitG })}
             />
             <NumberField
-              label="Protein per pound of body weight"
-              value={profile.proteinPerLb}
-              suffix="g / lb"
-              step={0.05}
-              min={0.5}
-              max={1.5}
-              onChange={(proteinPerLb) => update({ proteinPerLb })}
+              label="Protein a day"
+              value={targets.proteinG}
+              suffix="g / day"
+              step={5}
+              min={60}
+              max={300}
+              hint="Your daily target and the weekly protein goal."
+              onChange={(proteinTargetG) => update({ proteinTargetG })}
             />
             <div className="field">
               <label htmlFor="deficit">Calorie deficit: {profile.deficitKcal.toLocaleString()} kcal a day</label>
@@ -403,7 +404,7 @@ function TargetMath({ profile, targets }: { profile: Profile; targets: Targets }
             <td>{fmt(targets.calories, ' kcal')}</td>
           </tr>
           <tr>
-            <td>Protein: {round1(kgToLb(profile.weightKg))} lb × {profile.proteinPerLb} g</td>
+            <td>{profile.proteinTargetG != null ? 'Protein (your target)' : `Protein: ${round1(kgToLb(profile.weightKg))} lb × ${profile.proteinPerLb} g`}</td>
             <td>{targets.proteinG} g</td>
           </tr>
           <tr>

@@ -71,10 +71,11 @@ describe('travel gym and supermans', () => {
     expect(added.gyms).toEqual(['Travel'])
     expect(libraryFor('Travel', [added]).some((e) => e.name === 'Hack squat machine')).toBe(true)
   })
-  it('counts supermans as half a set for hamstrings / glutes (lower back), not abs', async () => {
+  it('counts supermans as core, one set a day', async () => {
     const { findLift, setCredit, EXERCISE_LIBRARY } = await import('./library')
-    expect(findLift('superman', EXERCISE_LIBRARY)).toMatchObject({ group: 'Hamstrings / glutes', measure: 's' })
-    expect(setCredit('Superman', EXERCISE_LIBRARY)).toBe(0.5)
+    expect(findLift('superman', EXERCISE_LIBRARY)).toMatchObject({ group: 'Abs / core', measure: 's', setsPerDay: 1 })
+    expect(setCredit('Superman', EXERCISE_LIBRARY)).toBe(1)
+    expect(findLift('Hanging leg raise', EXERCISE_LIBRARY)?.photos).toEqual({ any: 'hangkick' })
   })
 })
 

@@ -60,6 +60,18 @@ export const repRange = (name: string, group: string): [number, number] =>
   group !== 'Abs / core' && group !== 'Arms' && COMPOUND.test(name) ? [6, REP_TOP] : [8, REP_TOP]
 /** Sessions to hold the same numbers before the next increase: one step up every 3 sessions, not every time. */
 export const HOLD_SESSIONS = 3
+/** An exercise's hold (split squats 6, curls 4), else the usual 3. */
+export const holdFor = (name: string, library: LibraryExercise[]) => findLift(name, library)?.hold ?? HOLD_SESSIONS
+/** An exercise's rep range: its own bottom when it has one. */
+export const rangeFor = (name: string, group: string, library: LibraryExercise[]): [number, number] => {
+  const [lo, hi] = repRange(name, group)
+  return [findLift(name, library)?.minReps ?? lo, hi]
+}
+/** Lifts from the last one marked as a new starting point on (all of them when none is). */
+export function sinceBaseline<T>(list: T[], lift: (x: T) => Lift): T[] {
+  for (let i = list.length - 1; i >= 0; i--) if (lift(list[i]).baseline) return list.slice(i)
+  return list
+}
 /** Reps added per step (or seconds for holds) when it's time to move up. */
 export const REP_STEP = 2
 
@@ -69,9 +81,9 @@ export function groupOf(name: string, library: LibraryExercise[], picked?: strin
 }
 
 /** The next weight up: 5 lb, one kettlebell size (4 kg) or 2.5 kg; on an assisted machine, 5 lb less help. */
-export function nextWeight(l: Pick<Lift, 'name' | 'assisted' | 'bells'> & { weight: number; unit: 'lb' | 'kg' }): number {
+export function nextWeight(l: Pick<Lift, 'name' | 'assisted' | 'bells'> & { weight: number; unit: 'lb' | 'kg'; stepKg?: number }): number {
   const kb = /kettlebell|\bkb\b/i.test(l.name) || l.bells === 2
-  const step = l.unit === 'lb' ? 5 : kb ? 4 : 2.5
+  const step = l.unit === 'lb' ? 5 : l.stepKg ?? (kb ? 4 : 2.5)
   return l.assisted ? Math.max(0, l.weight - step) : l.weight + step
 }
 
@@ -145,12 +157,15 @@ const strengthOf = (l: Lift, bodyKg: number) => {
  * time counts less. The first time sets your starting point and counts in full.
  */
 export function progressionScore(l: Lift, prev: Lift[], library: LibraryExercise[], bodyKg = DEFAULT_BODY_KG): { effort: number; why: string } {
+  if (l.baseline) return { effort: 1, why: 'new starting point' }
+  prev = sinceBaseline(prev, (x) => x)
   const last = prev[prev.length - 1]
   if (!last) return { effort: 1, why: 'first time: sets your starting point' }
+  const hold = holdFor(l.name, library)
   if (sameNumbers(l, last, bodyKg)) {
     const n = sessionsAtNumbers(l, prev, bodyKg)
-    if (n <= HOLD_SESSIONS) return { effort: 1, why: `same numbers, session ${n} of ${HOLD_SESSIONS} before the next step up` }
-    return n === HOLD_SESSIONS + 1
+    if (n <= hold) return { effort: 1, why: `same numbers, session ${n} of ${hold} before the next step up` }
+    return n === hold + 1
       ? { effort: REPEAT_CREDIT, why: `same numbers ${n} sessions running: a step up was due` }
       : { effort: STALL_CREDIT, why: `same numbers ${n} sessions running` }
   }
@@ -164,7 +179,7 @@ export function progressionScore(l: Lift, prev: Lift[], library: LibraryExercise
     return a > la ? { effort: 1, why: `more than last time (${la} ${unit})` } : { effort: Math.max(MIN_EFFORT, round2(a / la)), why: `${a} vs ${la} ${unit} last time` }
   }
   if (w > lw + 0.01) {
-    const lo = repRange(l.name, groupOf(l.name, library, l.group))[0]
+    const lo = rangeFor(l.name, groupOf(l.name, library, l.group), library)[0]
     return a >= lo ? { effort: 1, why: 'heavier than last time, reps back at the bottom of the range' } : { effort: Math.max(MIN_EFFORT, round2(a / lo)), why: `heavier, but ${a} of the ${lo} reps to aim for` }
   }
   if (Math.abs(w - lw) <= 0.01) {
@@ -257,9 +272,21 @@ export function weekCoverage(exercises: Exercise[], library: LibraryExercise[], 
     // second group it also trains).
     const inWindow = mine.filter((d) => d.day >= weekFrom && d.day <= today)
     const count = (d: ScoredLift) => (d.lift.sets ?? 1) * d.perSet * groupShare(d.lift, group, library)
-    const sets = round1(inWindow.reduce((s, d) => s + count(d), 0))
     const byAge = Array.from({ length: daysBetween(weekFrom, today) + 1 }, () => 0)
-    for (const d of inWindow) byAge[daysBetween(d.day, today)] += count(d)
+    // Exercises capped per day (supermans: 1 set a day, counted in full whatever you logged).
+    const capped = new Map<string, { day: string; sets: number; cap: number; credit: number }>()
+    for (const d of inWindow) {
+      const cap = findLift(d.lift.name, library)?.setsPerDay
+      if (cap == null || d.lift.quick) {
+        byAge[daysBetween(d.day, today)] += count(d)
+        continue
+      }
+      const k = `${d.day} ${liftKey(d.lift.name, library)}`
+      const c = capped.get(k) ?? { day: d.day, sets: 0, cap, credit: d.tier * groupShare(d.lift, group, library) }
+      capped.set(k, { ...c, sets: c.sets + (d.lift.sets ?? 1) })
+    }
+    for (const c of capped.values()) byAge[daysBetween(c.day, today)] += Math.min(c.cap, c.sets) * c.credit
+    const sets = round1(byAge.reduce((a, x) => a + x, 0))
     const last = mine.length ? mine[mine.length - 1].day : null
     return { group, sets, target, byAge: byAge.map(round1), daysSince: last ? daysBetween(last, today) : null }
   })
@@ -325,11 +352,14 @@ export function liftPlans(exercises: Exercise[], library: LibraryExercise[], tod
 }
 
 /** The next session for one lift from its history (oldest first). */
-function planFromHistory(history: Done[], library: LibraryExercise[]): LiftPlan {
+function planFromHistory(fullHistory: Done[], library: LibraryExercise[]): LiftPlan {
   {
+    // Holds and comparisons start again at a lift marked as a new starting point.
+    const history = sinceBaseline(fullHistory, (d) => d.lift)
     const { day, lift } = history[history.length - 1]
     const group = groupOf(lift.name, library, lift.group)
-    const range = repRange(lift.name, group)
+    const range = rangeFor(lift.name, group, library)
+    const HOLD = holdFor(lift.name, library)
     const [lo, hi] = range
     const weight = liftWeight(lift)
     const unit = liftUnit(lift)
@@ -351,9 +381,9 @@ function planFromHistory(history: Done[], library: LibraryExercise[]): LiftPlan 
     } else if (lift.measure === 's') {
       // Holds: build to a minute, then make it harder rather than longer; like reps, one step every 3 sessions.
       const held = sessionsAtNumbers(lift, history.slice(0, -1).map((d) => d.lift), DEFAULT_BODY_KG)
-      if (held < HOLD_SESSIONS) {
+      if (held < HOLD) {
         next = { weight, reps: t, change: 'hold' }
-        text = `Repeat ${t} s (session ${held + 1} of ${HOLD_SESSIONS} at this hold). Step up after ${HOLD_SESSIONS - held === 1 ? 'this one' : `${HOLD_SESSIONS - held} more`}.`
+        text = `Repeat ${t} s (session ${held + 1} of ${HOLD} at this hold). Step up after ${HOLD - held === 1 ? 'this one' : `${HOLD - held} more`}.`
       } else if (t >= HOLD_TOP_S) {
         next = { weight, reps: t, change: 'hold' }
         text = `${t} s is long enough: make it harder (hold a plate, longer lever) instead of longer.`
@@ -365,7 +395,7 @@ function planFromHistory(history: Done[], library: LibraryExercise[]): LiftPlan 
     } else {
       // One step up every 3 sessions: hold the numbers until the 3rd session at them, then move.
       const held = sessionsAtNumbers(lift, history.slice(0, -1).map((d) => d.lift), DEFAULT_BODY_KG)
-      const wait = HOLD_SESSIONS - held
+      const wait = HOLD - held
       const now = `${loaded ? `${weight} ${unit}${lift.bells === 2 ? ' a bell' : ''} × ` : ''}${Math.round(per)} reps${repWord}`
       if (per < lo && loaded) {
         // Below the range (just after a weight jump): build to the bottom first, at this weight.
@@ -373,9 +403,9 @@ function planFromHistory(history: Done[], library: LibraryExercise[]): LiftPlan 
         text = `Stay at ${weight} ${unit} and build to ${lo} reps${repWord}${lift.assisted ? ' (or add a little assist)' : ''}.`
       } else if (wait > 0) {
         next = { weight, reps: total(Math.round(per)), change: 'hold' }
-        text = `Repeat ${now} (session ${held + 1} of ${HOLD_SESSIONS} at these numbers). Step up after ${wait === 1 ? 'this one' : `${wait} more`}.`
+        text = `Repeat ${now} (session ${held + 1} of ${HOLD} at these numbers). Step up after ${wait === 1 ? 'this one' : `${wait} more`}.`
       } else if (per >= hi && loaded) {
-        const w = nextWeight({ name: lift.name, assisted: lift.assisted, bells: lift.bells, weight: weight!, unit })
+        const w = nextWeight({ name: lift.name, assisted: lift.assisted, bells: lift.bells, weight: weight!, unit, stepKg: findLift(lift.name, library)?.stepKg })
         next = { weight: w, reps: total(lo), change: 'weight' }
         text = `Time to step up: ${lift.assisted ? `take ${Math.abs(weight! - w)} ${unit} less assist` : `go up to ${w} ${unit}${lift.bells === 2 ? ' a bell' : ''}`} and drop to ${lo} reps${repWord}; that counts in full.`
       } else if (per >= hi) {
@@ -388,7 +418,7 @@ function planFromHistory(history: Done[], library: LibraryExercise[]): LiftPlan 
       }
     }
     // Stalled: still at the same numbers after the hold was up (4+ sessions running).
-    const stalled = lift.measure !== 'min' && sessionsAtNumbers(lift, history.slice(0, -1).map((d) => d.lift), DEFAULT_BODY_KG) > HOLD_SESSIONS
+    const stalled = lift.measure !== 'min' && sessionsAtNumbers(lift, history.slice(0, -1).map((d) => d.lift), DEFAULT_BODY_KG) > HOLD
     return {
       name: lift.name,
       group,
@@ -397,7 +427,7 @@ function planFromHistory(history: Done[], library: LibraryExercise[]): LiftPlan 
       next,
       text,
       stalled,
-      sinceStart: progressSinceStart(history.map((d) => d.lift), history.map((d) => d.day)),
+      sinceStart: progressSinceStart(fullHistory.map((d) => d.lift), fullHistory.map((d) => d.day)),
     }
   }
 }

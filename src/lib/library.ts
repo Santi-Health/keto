@@ -22,6 +22,14 @@ export interface LibraryExercise {
   aliases?: string[]
   /** A second group it trains hard enough to count, at this share of each set (step-ups and split squats load the glutes). */
   also?: { group: string; share: number }
+  /** Sessions to hold the same numbers before stepping up, when not the usual 3 (tough lifts with big weight jumps hold longer). */
+  hold?: number
+  /** Bottom of the rep range (a side), when not the usual 6 or 8: where reps go back to after a weight increase. */
+  minReps?: number
+  /** Weight jump in kg (one kettlebell size, 4 kg, for split squats). */
+  stepKg?: number
+  /** Counts at most this many sets a day, whatever you log (supermans: 1). */
+  setsPerDay?: number
 }
 
 /** Single-leg moves work the glutes a lot as well as the quads: half of each set also counts for glutes. */
@@ -36,16 +44,14 @@ export const EXERCISE_LIBRARY: LibraryExercise[] = [
   { id: 'legpress', name: 'Leg press (Matrix)', group: 'Legs', gyms: ['41'], muscles: 'quads, glutes', photos: { '41': 'legpress-41' } },
   { id: 'bsquat', name: 'Barbell back squat', group: 'Legs', gyms: ['41', 'MP2'], muscles: 'quads, glutes, core', photos: { any: 'bsquat' } },
   { id: 'kbsquat', credit: 0.75, name: 'Goblet squat (kettlebell)', group: 'Legs', gyms: ['MP2'], muscles: 'quads, glutes, core', photos: KB },
-  { id: 'kbsplit', credit: 0.9, name: 'Double kettlebell split squat', group: 'Legs', gyms: ['any'], muscles: 'quads, glutes', photos: KB, also: GLUTES_TOO },
-  { id: 'lunge', credit: 0.9, name: 'Split squat / lunge', group: 'Legs', gyms: ['any'], muscles: 'quads, glutes', also: GLUTES_TOO },
+  // Tough, and each step is a 4 kg kettlebell: hold the same numbers 6 sessions at full credit before stepping up.
+  { id: 'kbsplit', credit: 0.9, name: 'Double kettlebell split squat', group: 'Legs', gyms: ['any'], muscles: 'quads, glutes', photos: KB, also: GLUTES_TOO, hold: 6, stepKg: 4 },
+  { id: 'lunge', credit: 0.9, name: 'Split squat / lunge', group: 'Legs', gyms: ['any'], muscles: 'quads, glutes', also: GLUTES_TOO, hold: 6, stepKg: 4 },
   { id: 'stepup', credit: 0.9, name: 'Box step-up', group: 'Legs', gyms: ['any'], muscles: 'quads, glutes', also: GLUTES_TOO },
   { id: 'legcurl', name: 'Seated leg curl', group: 'Hamstrings / glutes', gyms: ['41'], muscles: 'hamstrings', photos: { '41': 'legcurl-41' } },
   { id: 'hipthrust', name: 'Barbell hip thrust', group: 'Hamstrings / glutes', gyms: ['41', 'MP2'], muscles: 'glutes, hamstrings', photos: { any: 'hipthrust' } },
   { id: 'kbswing', credit: 0.5, name: 'Kettlebell swing', group: 'Hamstrings / glutes', gyms: ['MP2'], muscles: 'glutes, hamstrings, lower back', photos: { any: 'kbswing' } },
   { id: 'hipabd', credit: 0.5, name: 'Hip abduction / adduction', group: 'Hamstrings / glutes', gyms: ['41'], muscles: 'outer hips (abductors), inner thighs (adductors)', photos: { '41': 'hipabd-41' } },
-  // Lower back first (spinal erectors), with glutes, hamstrings and rear shoulders; the same move as yoga's locust
-  // pose, so it helps backbends. A bodyweight hold you can't load much: it counts like other stability work.
-  { id: 'superman', credit: 0.5, name: 'Superman', group: 'Hamstrings / glutes', gyms: ['any'], measure: 's', muscles: 'lower back (spinal erectors), glutes, hamstrings, rear shoulders', photos: { any: 'superman' } },
   { id: 'backext', credit: 0.75, name: 'Back extension / roman chair', group: 'Hamstrings / glutes', gyms: ['41', 'MP2'], muscles: 'lower back, glutes, hamstrings', photos: { '41': 'backext-41', any: 'backext' } },
   { id: 'chestpress', name: 'Chest press (Matrix)', group: 'Chest', gyms: ['41'], muscles: 'chest, triceps, front shoulders', photos: { '41': 'chestpress-41' } },
   { id: 'inclpress', name: 'Incline press (Matrix)', group: 'Chest', gyms: ['41'], muscles: 'upper chest, front shoulders, triceps', photos: { '41': 'inclpress-41' } },
@@ -64,10 +70,15 @@ export const EXERCISE_LIBRARY: LibraryExercise[] = [
   { id: 'trxrow', credit: 0.75, name: 'TRX row', group: 'Back', gyms: ['any'], muscles: 'mid back, biceps' },
   { id: 'assistpu', name: 'Assisted pull-up', group: 'Back', gyms: ['41', 'MP2'], muscles: 'lats, biceps', photos: { '41': 'assistpu-41', MP2: 'assistpu-mp2' } },
   { id: 'assistdip', name: 'Assisted dip / triceps', group: 'Arms', gyms: ['41', 'MP2'], muscles: 'triceps, chest, front shoulders', photos: { '41': 'assistdip-41', MP2: 'assistdip-mp2' } },
-  { id: 'curl', name: 'Dumbbell curl', group: 'Arms', gyms: ['any'], muscles: 'biceps', photos: { any: 'curl' } },
+  // 25 lb × 7 a side is the most for now: 7 is the bottom of the range, held 4 sessions before asking for more.
+  { id: 'curl', name: 'Dumbbell curl', group: 'Arms', gyms: ['any'], muscles: 'biceps', photos: { any: 'curl' }, hold: 4, minReps: 7 },
   { id: 'declab', name: 'Decline sit-up / ab crunch', group: 'Abs / core', gyms: ['41', 'MP2'], muscles: 'abs', photos: { '41': 'declab-41', MP2: 'declab-mp2' } },
   { id: 'elbowknee', credit: 0.6, name: 'Elbow-to-knee crunch', group: 'Abs / core', gyms: ['any'], muscles: 'abs, obliques', photos: { any: 'elbowknee' } },
-  { id: 'abkick', credit: 0.5, name: 'Alternating ab kicks', group: 'Abs / core', gyms: ['any'], muscles: 'lower abs, hip flexors' },
+  { id: 'abkick', credit: 0.5, name: 'Alternating ab kicks', group: 'Abs / core', gyms: ['any'], muscles: 'lower abs, hip flexors', photos: { any: 'abkick' } },
+  { id: 'hangkick', name: 'Hanging ab kick', aliases: ['Hanging leg raise', 'Hanging ab kicks'], group: 'Abs / core', gyms: ['any'], muscles: 'lower abs, hip flexors, grip', photos: { any: 'hangkick' } },
+  // Lower back first (spinal erectors), with glutes and rear shoulders, the same move as yoga's locust pose (helps
+  // backbends). Counted as core, and as one set a day however many you do.
+  { id: 'superman', name: 'Superman', group: 'Abs / core', gyms: ['any'], measure: 's', muscles: 'lower back (spinal erectors), glutes, hamstrings, rear shoulders', photos: { any: 'superman' }, setsPerDay: 1 },
   { id: 'hangknee', credit: 0.9, name: 'Hanging knee raise', group: 'Abs / core', gyms: ['any'], muscles: 'lower abs, hip flexors, grip' },
   { id: 'captain', credit: 0.9, name: "Captain's chair leg raise", group: 'Abs / core', gyms: ['any'], muscles: 'lower abs, hip flexors', photos: { any: 'captain' } },
   { id: 'rotation', credit: 0.75, name: 'Keiser rotation (cable)', group: 'Abs / core', gyms: ['MP2'], muscles: 'obliques, core', photos: { MP2: 'rotation-mp2' } },
