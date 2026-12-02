@@ -77,6 +77,14 @@ describe('travel gym and supermans', () => {
     expect(setCredit('Superman', EXERCISE_LIBRARY)).toBe(1)
     expect(findLift('Hanging leg raise', EXERCISE_LIBRARY)?.photos).toEqual({ any: 'hangkick' })
   })
+  it('lists the Bulgarian split squat as a full-credit leg lift, even over one you added yourself', async () => {
+    const { findLift, setCredit, EXERCISE_LIBRARY, libraryFor } = await import('./library')
+    expect(findLift('bulgarian split squat', EXERCISE_LIBRARY)).toMatchObject({ group: 'Legs', hold: 6, stepKg: 4, photos: { any: 'bulgarian' } })
+    expect(setCredit('Bulgarian split squat', EXERCISE_LIBRARY)).toBe(1)
+    const mine = { id: 'custom-bss', name: 'Bulgarian split squat', group: 'Hamstrings / glutes', gyms: ['MP2' as const] }
+    const list = libraryFor(undefined, [mine])
+    expect(list.filter((e) => e.name === 'Bulgarian split squat').map((e) => e.id)).toEqual(['bulgarian'])
+  })
 })
 
 describe('other names for an exercise', () => {

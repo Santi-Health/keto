@@ -46,6 +46,8 @@ export const EXERCISE_LIBRARY: LibraryExercise[] = [
   { id: 'kbsquat', credit: 0.75, name: 'Goblet squat (kettlebell)', group: 'Legs', gyms: ['MP2'], muscles: 'quads, glutes, core', photos: KB },
   // Tough, and each step is a 4 kg kettlebell: hold the same numbers 6 sessions at full credit before stepping up.
   { id: 'kbsplit', credit: 0.9, name: 'Double kettlebell split squat', group: 'Legs', gyms: ['any'], muscles: 'quads, glutes', photos: KB, also: GLUTES_TOO, hold: 6, stepKg: 4 },
+  // Back foot on a bench: the hardest split squat to load, so full credit; same 6-session hold and 4 kg steps.
+  { id: 'bulgarian', name: 'Bulgarian split squat', aliases: ['Rear foot elevated split squat', 'RFESS', 'Bulgarian split squats'], group: 'Legs', gyms: ['any'], muscles: 'quads, glutes', photos: { any: 'bulgarian' }, also: GLUTES_TOO, hold: 6, stepKg: 4 },
   { id: 'lunge', credit: 0.9, name: 'Split squat / lunge', group: 'Legs', gyms: ['any'], muscles: 'quads, glutes', also: GLUTES_TOO, hold: 6, stepKg: 4 },
   { id: 'stepup', credit: 0.9, name: 'Box step-up', group: 'Legs', gyms: ['any'], muscles: 'quads, glutes', also: GLUTES_TOO },
   { id: 'legcurl', name: 'Seated leg curl', group: 'Hamstrings / glutes', gyms: ['41'], muscles: 'hamstrings', photos: { '41': 'legcurl-41' } },
