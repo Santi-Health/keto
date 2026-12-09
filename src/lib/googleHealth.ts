@@ -135,7 +135,9 @@ export function googleLinkUrl(state: string, redirectUri = linkRedirectUri()): s
     client_id: GOOGLE_CLIENT_ID,
     redirect_uri: redirectUri,
     response_type: 'code',
-    scope: `${SCOPE} ${DRIVE_SCOPE}`,
+    // Health only: Google refuses Google Health scopes in the same request as Drive ("scopes that cannot be
+    // requested together"). Drive backups ask for their own access from the Back up button.
+    scope: SCOPE,
     // A refresh token, so the server can sync without the app open.
     access_type: 'offline',
     prompt: 'consent',

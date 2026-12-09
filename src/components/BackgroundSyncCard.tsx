@@ -15,7 +15,7 @@ export function BackgroundSyncCard() {
       </div>
       <p className="muted small" style={{ marginTop: 0 }}>
         Every 4 hours, even with the app closed, your Supabase server pulls Fitbit workouts, steps, sleep, heart rate and HRV, weigh-ins and Lingo
-        glucose, and saves the weekly Google Drive backup. Google limits personal (testing) apps to about a week of background access, so the app
+        glucose. (Google won't give health and Drive access in one link, so Drive backups run from the Back up button.) Google limits personal (testing) apps to about a week of background access, so the app
         reminds you to re-link with one tap.
       </p>
       {status?.last_sync_at && (

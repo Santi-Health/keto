@@ -27,6 +27,8 @@ describe('re-linking Google by redirect', () => {
     expect(u.searchParams.get('access_type')).toBe('offline')
     expect(u.searchParams.get('response_type')).toBe('code')
     expect(u.searchParams.get('state')).toBe('s1')
-    expect(u.searchParams.get('scope')).toContain('drive.file')
+    // Google refuses health scopes together with Drive, so the link asks for health only.
+    expect(u.searchParams.get('scope')).toContain('googlehealth.activity_and_fitness.readonly')
+    expect(u.searchParams.get('scope')).not.toContain('drive')
   })
 })
