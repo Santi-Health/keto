@@ -53,7 +53,9 @@ export const EXERCISE_LIBRARY: LibraryExercise[] = [
   { id: 'legcurl', name: 'Seated leg curl', group: 'Hamstrings / glutes', gyms: ['41'], muscles: 'hamstrings', photos: { '41': 'legcurl-41' } },
   { id: 'hipthrust', name: 'Barbell hip thrust', group: 'Hamstrings / glutes', gyms: ['41', 'MP2'], muscles: 'glutes, hamstrings', photos: { any: 'hipthrust' } },
   { id: 'kbswing', credit: 0.5, name: 'Kettlebell swing', group: 'Hamstrings / glutes', gyms: ['MP2'], muscles: 'glutes, hamstrings, lower back', photos: { any: 'kbswing' } },
-  { id: 'hipabd', credit: 0.5, name: 'Hip abduction / adduction', group: 'Hamstrings / glutes', gyms: ['41'], muscles: 'outer hips (abductors), inner thighs (adductors)', photos: { '41': 'hipabd-41' } },
+  // One machine, two lifts: pads pushing out (abduction) and squeezing in (adduction) have their own weights and history.
+  { id: 'hipabd', credit: 0.5, name: 'Hip abduction (out)', aliases: ['Hip abduction', 'Abduction'], group: 'Hamstrings / glutes', gyms: ['41'], muscles: 'outer hips (glute medius)', photos: { '41': 'hipabd-41' } },
+  { id: 'hipadd', credit: 0.5, name: 'Hip adduction (in)', aliases: ['Hip adduction', 'Adduction'], group: 'Hamstrings / glutes', gyms: ['41'], muscles: 'inner thighs (adductors)', photos: { '41': 'hipabd-41' } },
   { id: 'backext', credit: 0.75, name: 'Back extension / roman chair', group: 'Hamstrings / glutes', gyms: ['41', 'MP2'], muscles: 'lower back, glutes, hamstrings', photos: { '41': 'backext-41', any: 'backext' } },
   { id: 'chestpress', name: 'Chest press (Matrix)', group: 'Chest', gyms: ['41'], muscles: 'chest, triceps, front shoulders', photos: { '41': 'chestpress-41' } },
   { id: 'inclpress', name: 'Incline press (Matrix)', group: 'Chest', gyms: ['41'], muscles: 'upper chest, front shoulders, triceps', photos: { '41': 'inclpress-41' } },

@@ -85,6 +85,13 @@ describe('travel gym and supermans', () => {
     const list = libraryFor(undefined, [mine])
     expect(list.filter((e) => e.name === 'Bulgarian split squat').map((e) => e.id)).toEqual(['bulgarian'])
   })
+  it('splits the hip machine into abduction (out) and adduction (in), each at half credit', async () => {
+    const { findLift, setCredit, EXERCISE_LIBRARY } = await import('./library')
+    expect(findLift('Hip abduction (out)', EXERCISE_LIBRARY)?.id).toBe('hipabd')
+    expect(findLift('hip adduction', EXERCISE_LIBRARY)?.id).toBe('hipadd')
+    expect(setCredit('Hip abduction (out)', EXERCISE_LIBRARY)).toBe(0.5)
+    expect(setCredit('Hip adduction (in)', EXERCISE_LIBRARY)).toBe(0.5)
+  })
 })
 
 describe('other names for an exercise', () => {
