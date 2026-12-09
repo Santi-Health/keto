@@ -65,6 +65,11 @@ export const EXERCISE_LIBRARY: LibraryExercise[] = [
   { id: 'shpress', name: 'Shoulder press (Matrix)', group: 'Shoulders', gyms: ['41'], muscles: 'shoulders, triceps', photos: { '41': 'shpress-41' } },
   { id: 'reardelt', credit: 0.75, name: 'Rear delt fly (Matrix)', group: 'Shoulders', gyms: ['41'], muscles: 'rear shoulders, upper back', photos: { '41': 'pecfly-41' } },
   { id: 'dbshpress', name: 'Seated dumbbell shoulder press', group: 'Shoulders', gyms: ['any'], muscles: 'shoulders, triceps', photos: { any: 'dbshpress' } },
+  // Side delts' main builder: full credit. Front raises overlap pressing, so less.
+  { id: 'latraise', name: 'Dumbbell lateral raise', aliases: ['Dumbell side lateral raise', 'Side lateral raise', 'Lateral raise', 'Dumbell lateral raise'], group: 'Shoulders', gyms: ['any'], muscles: 'side shoulders' },
+  { id: 'frontraise', credit: 0.75, name: 'Dumbbell front raise', aliases: ['Dumbell front raise', 'Front raise'], group: 'Shoulders', gyms: ['any'], muscles: 'front shoulders' },
+  // Shrugs work the upper traps more than the shoulders: half a set each.
+  { id: 'shrug', credit: 0.5, name: 'Shoulder shrug', aliases: ['Dumbbell shrug', 'Dumbell shrug', 'Shrugs', 'Shrug'], group: 'Shoulders', gyms: ['any'], muscles: 'upper traps' },
   { id: 'ohp', name: 'Overhead press (barbell)', group: 'Shoulders', gyms: ['41', 'MP2'], muscles: 'shoulders, triceps, core', photos: { any: 'ohp' } },
   { id: 'latpd', name: 'Lat pulldown (Matrix)', group: 'Back', gyms: ['41'], muscles: 'lats, biceps', photos: { '41': 'latpd-41' } },
   { id: 'keiserlat', name: 'Lat pulldown (Keiser)', group: 'Back', gyms: ['MP2'], muscles: 'lats, biceps', photos: { MP2: 'keiserlat-mp2' } },

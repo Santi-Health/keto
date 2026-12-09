@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Exercise, Lift } from './exercise'
 import { EXERCISE_LIBRARY, setCredit } from './library'
-import { daysLeftInWeek, exercisesFor, groupsDue, hardCardioThisWeek, liftPlans, nextWeight, pastWeeks, progressionScore, progressSinceStart, suggestFromHistory, weekCoverage, weekStart } from './training'
+import { bigChanges, daysLeftInWeek, exercisesFor, groupsDue, hardCardioThisWeek, liftPlans, nextWeight, pastWeeks, progressionScore, progressSinceStart, suggestFromHistory, weekCoverage, weekStart } from './training'
 
 /** The list without per-exercise holds and rep ranges, so the general rules are tested on familiar names. */
 const PLAIN = EXERCISE_LIBRARY.map(({ hold: _h, minReps: _m, ...e }) => e)
@@ -295,5 +295,27 @@ describe('per-exercise rules', () => {
     const w = weekCoverage(ex, EXERCISE_LIBRARY, '2026-12-01', '2026-11-30')
     expect(w.find((g) => g.group === 'Abs / core')?.sets).toBe(2)
     expect(w.find((g) => g.group === 'Hamstrings / glutes')?.sets).toBe(0)
+  })
+})
+
+describe('feedback: weight drops, big jumps, shoulder lifts', () => {
+  const lift = (x: Partial<Lift>) => ({ name: 'Decline sit-up / ab crunch', weightLb: null, unit: 'lb', sets: 4, ...x }) as Lift
+  it('dropping the weight to 0 is lighter, not full credit', () => {
+    const p = progressionScore(lift({ weight: 0, reps: 10 }), [lift({ weight: 15, reps: 10 })], PLAIN)
+    expect(p.effort).toBeLessThan(1)
+    expect(p.why).toMatch(/lighter/)
+    expect(progressionScore(lift({ weight: 15, reps: 10 }), [lift({ weight: 0, reps: 10 })], PLAIN).effort).toBe(1)
+  })
+  it('flags weight off by more than 10 lb or reps by more than 2', () => {
+    const last = { day: '2026-12-04', weight: 30, unit: 'lb' as const, reps: 9, sets: 4, assisted: true }
+    expect(bigChanges(lift({ name: 'Assisted dip / triceps', assisted: true, weight: 30, reps: 107 }), last)).toEqual(['107 reps vs 9 last time'])
+    expect(bigChanges(lift({ weight: 0, reps: 10 }), { ...last, weight: 15, reps: 10, assisted: false })).toEqual(['weight 0 lb vs 15 lb last time'])
+    expect(bigChanges(lift({ weight: 40, reps: 11 }), { ...last, assisted: false })).toEqual([])
+    expect(bigChanges(lift({ weight: 18, unit: 'kg', reps: 9 }), { ...last, weight: 28, unit: 'kg' })).toHaveLength(1)
+  })
+  it('counts lateral raises fully and shrugs as half a shoulder set', () => {
+    expect(setCredit('Dumbell Side Lateral Raise', EXERCISE_LIBRARY)).toBe(1)
+    expect(setCredit('Shoulder Shrug', EXERCISE_LIBRARY)).toBe(0.5)
+    expect(setCredit('Dumbell Front Raise', EXERCISE_LIBRARY)).toBe(0.75)
   })
 })

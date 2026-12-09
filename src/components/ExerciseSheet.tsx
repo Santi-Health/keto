@@ -32,7 +32,7 @@ import { cachedToken, listHeartRate, type HrProfile } from '../lib/googleHealth'
 import { localDate } from '../lib/targets'
 import { Segmented } from './Fields'
 import { LIBRARY_GROUPS, findLift, groupForNew, libraryFor, photoFor, newLibraryEntries, suggestLift, tidyLiftName, useCustomLifts } from '../lib/library'
-import { scoreLiftDraft, suggestFromHistory } from '../lib/training'
+import { bigChanges, scoreLiftDraft, suggestFromHistory } from '../lib/training'
 import { clearDraft, loadDraft, saveDraft } from '../lib/exerciseDraft'
 import { deviceTz } from '../lib/time'
 import { Sheet } from './Sheet'
@@ -109,7 +109,17 @@ export function ExerciseSheet({ weightKg, exercise, date, onClose }: Props) {
   // Calories only ever come from Fitbit: an imported session's own number, or Fitbit's recording once it syncs.
   const fitbitKcal = exercise && (exercise.source === 'fitbit' || !exercise.meta.awaitingFitbit) && exercise.calories != null && !exercise.meta.caloriesEstimated ? exercise.calories : null
 
+  // Big jumps from last time (likely typos) need a second tap to save.
+  const flagged = named.flatMap((l) => (l.reps != null || l.duration != null ? bigChanges(l, suggestFromHistory(l.name, exercises, libraryFor(undefined, custom), exercise?.id)?.last).map((x) => `${l.name}: ${x}`) : []))
+  const flagKey = flagged.join('|')
+  const [askedFor, setAskedFor] = useState<string | null>(null)
+  const asking = flagged.length > 0 && askedFor === flagKey
+
   function save() {
+    if (flagged.length && askedFor !== flagKey) {
+      setAskedFor(flagKey)
+      return
+    }
     const endMs = Date.now()
     const minutesNow = autoTime ? autoMinutes : mins
     if (!(minutesNow > 0)) return
@@ -406,6 +416,11 @@ export function ExerciseSheet({ weightKg, exercise, date, onClose }: Props) {
               </div>
               <PerSet l={l} onChange={(next) => setLift(i, next)} />
               {prev(l) && <LastTime s={prev(l)!} />}
+              {(l.reps != null || l.duration != null) && bigChanges(l, prev(l)?.last).length > 0 && (
+                <p className="notice small" style={{ margin: '6px 0 0' }}>
+                  Check this: {bigChanges(l, prev(l)?.last).join('; ')}.
+                </p>
+              )}
               <SetScore s={(l.reps != null || l.duration != null) ? scoreLiftDraft(l, exercises, library, exercise?.id, weightKg) : null} />
               {!isTimed(l) && (l.bells === 2 || l.side) && l.reps != null && (
                 <div className="muted small">
@@ -430,9 +445,14 @@ export function ExerciseSheet({ weightKg, exercise, date, onClose }: Props) {
         <input id="ex-note" type="text" value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. legs day, felt strong" />
       </div>
 
+      {asking && (
+        <p className="notice small" role="alert">
+          Big change from last time, please check: {flagged.join('; ')}. If it's right, tap again to save.
+        </p>
+      )}
       <div className="row" style={{ flexWrap: 'wrap' }}>
         <button type="button" className="btn" onClick={save} disabled={!(autoTime ? named.length > 0 : mins > 0)}>
-          {exercise ? 'Save changes' : 'Log exercise'}
+          {asking ? "Yes, it's right: save" : exercise ? 'Save changes' : 'Log exercise'}
         </button>
         {(json !== opened || restored || confirmDiscard) &&
           (confirmDiscard ? (

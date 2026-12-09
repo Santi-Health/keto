@@ -173,9 +173,13 @@ export function progressionScore(l: Lift, prev: Lift[], library: LibraryExercise
   const la = progressAmount(last)
   const unit = l.measure === 's' ? 's' : l.measure === 'min' ? 'min' : 'reps'
   if (a == null || la == null) return { effort: 1, why: 'new numbers' }
+  const timed = l.measure === 's' || l.measure === 'min'
   const w = loadKg(l, bodyKg)
-  const lw = loadKg(last, bodyKg)
-  if (w == null || lw == null || l.measure === 's' || l.measure === 'min') {
+  let lw = loadKg(last, bodyKg)
+  // Weight on one side only: dropping it is lighter (never full credit), adding it is heavier.
+  if (!timed && w == null && lw != null) return { effort: Math.min(LIGHTER_CAP, Math.max(MIN_EFFORT, round2(a / la))), why: 'no weight this time, lighter than last time' }
+  if (!timed && w != null && lw == null) lw = 0
+  if (w == null || lw == null || timed) {
     return a > la ? { effort: 1, why: `more than last time (${la} ${unit})` } : { effort: Math.max(MIN_EFFORT, round2(a / la)), why: `${a} vs ${la} ${unit} last time` }
   }
   if (w > lw + 0.01) {
@@ -560,4 +564,29 @@ export function exercisesFor(
     // The most effective first, then ones you've done (most often, most recently), then at your gym.
     .sort((a, b) => b.credit - a.credit || Math.sign(b.times) - Math.sign(a.times) || b.times - a.times || (b.lastDay ?? '').localeCompare(a.lastDay ?? '') || Number(b.atYourGym) - Number(a.atYourGym))
     .slice(0, n)
+}
+
+/** Pounds a weight differs by, or null when neither side has one. */
+function weightDiffLb(l: Lift, last: { weight: number | null; unit: 'lb' | 'kg' }): number | null {
+  const now = liftKg(l)
+  const was = last.weight == null ? null : last.unit === 'kg' ? last.weight : last.weight * 0.45359237
+  if (now == null && was == null) return null
+  return ((now ?? 0) - (was ?? 0)) / 0.45359237
+}
+
+/**
+ * Changes from last time big enough to be a likely typo, to check before saving: weight by more than 10 lb
+ * (either way) or reps by more than 2 (either way). Empty when there's no last time or nothing stands out.
+ */
+export function bigChanges(l: Lift, last: LiftPlan['last'] | null | undefined): string[] {
+  if (!last || !l.name.trim()) return []
+  const out: string[] = []
+  const timed = l.measure === 's' || l.measure === 'min'
+  const d = weightDiffLb(l, last)
+  if (d != null && Math.abs(d) > 10.01) {
+    const now = liftWeight(l)
+    out.push(`${l.assisted ? 'assist' : 'weight'} ${now ?? 0} ${liftUnit(l)} vs ${last.weight ?? 0} ${last.unit} last time`)
+  }
+  if (!timed && l.reps != null && last.reps != null && Math.abs(l.reps - last.reps) > 2) out.push(`${l.reps} reps vs ${last.reps} last time`)
+  return out
 }
