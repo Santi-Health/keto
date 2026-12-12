@@ -67,8 +67,8 @@ describe('progression', () => {
     const p = due({ name: 'Plate-loaded chest press', weight: 95, reps: 12, sets: 4 })
     expect(p.next).toEqual({ weight: 100, reps: 6, change: 'weight' })
     expect(p.text).toMatch(/100 lb.*6 reps/)
-    // Smaller lifts drop to 8.
-    expect(due({ name: 'Dumbbell curl', weight: 20, reps: 12, sets: 4 }).next).toEqual({ weight: 25, reps: 8, change: 'weight' })
+    // Smaller lifts drop to 6 too.
+    expect(due({ name: 'Dumbbell curl', weight: 20, reps: 12, sets: 4 }).next).toEqual({ weight: 25, reps: 6, change: 'weight' })
   })
   it('takes assist away on assisted machines', () => {
     expect(due({ name: 'Assisted pull-up', weight: 30, reps: 12, sets: 4, assisted: true }).next.weight).toBe(25)
@@ -222,7 +222,7 @@ describe('exercise score: tier × progression', () => {
   })
   it('more weight with reps back at the bottom of the range counts in full', () => {
     expect(p({ weight: 20, reps: 8 }, [{ weight: 15, reps: 12 }]).effort).toBe(1)
-    expect(p({ weight: 20, reps: 4 }, [{ weight: 15, reps: 12 }]).effort).toBe(0.5)
+    expect(p({ weight: 20, reps: 4 }, [{ weight: 15, reps: 12 }]).effort).toBe(0.67)
   })
   it('lighter never gets full credit; holds compare seconds', () => {
     expect(p({ weight: 10 }, [{}]).effort).toBe(0.67)
@@ -317,5 +317,29 @@ describe('feedback: weight drops, big jumps, shoulder lifts', () => {
     expect(setCredit('Dumbell Side Lateral Raise', EXERCISE_LIBRARY)).toBe(1)
     expect(setCredit('Shoulder Shrug', EXERCISE_LIBRARY)).toBe(0.5)
     expect(setCredit('Dumbell Front Raise', EXERCISE_LIBRARY)).toBe(0.75)
+  })
+})
+
+describe('rep range 6–12, per side, and assisted machines', () => {
+  const lift = (x: Partial<Lift>) => ({ name: 'Plate-loaded chest press', weightLb: null, unit: 'lb', sets: 4, ...x }) as Lift
+  it('counts 6 reps after a weight increase in full, and under 6 never in full', () => {
+    expect(progressionScore(lift({ weight: 115, reps: 6 }), [lift({ weight: 110, reps: 12 })], PLAIN).effort).toBe(1)
+    expect(progressionScore(lift({ weight: 115, reps: 5 }), [lift({ weight: 110, reps: 12 })], PLAIN).effort).toBeLessThan(1)
+    expect(progressionScore(lift({ weight: 110, reps: 5 }), [lift({ weight: 110, reps: 4 })], PLAIN).effort).toBeLessThan(1)
+  })
+  it('uses 6 as the bottom for core moves too', () => {
+    const crunch = (x: Partial<Lift>) => lift({ name: 'Decline sit-up / ab crunch', ...x })
+    expect(progressionScore(crunch({ weight: 30, reps: 6 }), [crunch({ weight: 25, reps: 12 })], PLAIN).effort).toBe(1)
+  })
+  it('needs 6 a side when going one side at a time', () => {
+    const split = (x: Partial<Lift>) => lift({ name: 'Bulgarian split squat', unit: 'kg', side: 'both', ...x })
+    expect(progressionScore(split({ weight: 20, reps: 12 }), [split({ weight: 16, reps: 24 })], PLAIN).effort).toBe(1)
+    expect(progressionScore(split({ weight: 20, reps: 10 }), [split({ weight: 16, reps: 24 })], PLAIN).effort).toBeLessThan(1)
+  })
+  it('counts less assist as progress and more assist as easier', () => {
+    const dip = (x: Partial<Lift>) => lift({ name: 'Assisted dip / triceps', assisted: true, ...x })
+    expect(progressionScore(dip({ weight: 20, reps: 8 }), [dip({ weight: 30, reps: 8 })], PLAIN).effort).toBe(1)
+    expect(progressionScore(dip({ weight: 40, reps: 8 }), [dip({ weight: 30, reps: 8 })], PLAIN).effort).toBeLessThan(1)
+    expect(nextWeight({ name: 'Assisted dip / triceps', assisted: true, weight: 30, unit: 'lb' })).toBe(25)
   })
 })

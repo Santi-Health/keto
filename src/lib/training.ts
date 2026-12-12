@@ -52,12 +52,12 @@ const daysBetween = (a: string, b: string) => Math.round((day0(b) - day0(a)) / 8
 export const HOLD_START_S = 20
 export const HOLD_TOP_S = 60
 
-const COMPOUND = /press|squat|row|pull|dip|thrust|lunge|split|step-?up|deadlift|bench|chin|push-?up/i
 /** Top of every rep range: past it, the next step is more weight, not more reps. */
 export const REP_TOP = 12
-/** Big multi-joint lifts work at 6–12 reps; smaller and core moves at 8–12. A weight increase drops back to the bottom. */
-export const repRange = (name: string, group: string): [number, number] =>
-  group !== 'Abs / core' && group !== 'Arms' && COMPOUND.test(name) ? [6, REP_TOP] : [8, REP_TOP]
+/** Bottom of every rep range (a side, for one arm or leg at a time): fewer reps than this never count in full. */
+export const REP_BOTTOM = 6
+/** Every lift works at 6–12 reps a side: start at 6, build to 12, then add weight and drop back to 6. */
+export const repRange = (_name: string, _group: string): [number, number] => [REP_BOTTOM, REP_TOP]
 /** Sessions to hold the same numbers before the next increase: one step up every 3 sessions, not every time. */
 export const HOLD_SESSIONS = 3
 /** An exercise's hold (split squats 6, curls 4), else the usual 3. */
@@ -159,8 +159,16 @@ const strengthOf = (l: Lift, bodyKg: number) => {
 export function progressionScore(l: Lift, prev: Lift[], library: LibraryExercise[], bodyKg = DEFAULT_BODY_KG): { effort: number; why: string } {
   if (l.baseline) return { effort: 1, why: 'new starting point' }
   prev = sinceBaseline(prev, (x) => x)
+  if (!prev.length) return { effort: 1, why: 'first time: sets your starting point' }
+  const s = compareWithLast(l, prev, library, bodyKg)
+  // Under 6 reps a side never counts in full, whatever last time was.
+  const a = l.measure === 's' || l.measure === 'min' ? null : repsPerSide(l)
+  if (a != null && a < REP_BOTTOM && s.effort > a / REP_BOTTOM) return { effort: Math.max(MIN_EFFORT, round2(a / REP_BOTTOM)), why: `${a} reps${l.side ? ' a side' : ''}, under the ${REP_BOTTOM} to aim for` }
+  return s
+}
+
+function compareWithLast(l: Lift, prev: Lift[], library: LibraryExercise[], bodyKg: number): { effort: number; why: string } {
   const last = prev[prev.length - 1]
-  if (!last) return { effort: 1, why: 'first time: sets your starting point' }
   const hold = holdFor(l.name, library)
   if (sameNumbers(l, last, bodyKg)) {
     const n = sessionsAtNumbers(l, prev, bodyKg)

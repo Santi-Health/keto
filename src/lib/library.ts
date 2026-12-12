@@ -81,7 +81,9 @@ export const EXERCISE_LIBRARY: LibraryExercise[] = [
   { id: 'assistdip', name: 'Assisted dip / triceps', group: 'Arms', gyms: ['41', 'MP2'], muscles: 'triceps, chest, front shoulders', photos: { '41': 'assistdip-41', MP2: 'assistdip-mp2' } },
   // 25 lb × 7 a side is the most for now: 7 is the bottom of the range, held 4 sessions before asking for more.
   { id: 'curl', name: 'Dumbbell curl', group: 'Arms', gyms: ['any'], muscles: 'biceps', photos: { any: 'curl' }, hold: 4, minReps: 7 },
-  { id: 'declab', name: 'Decline sit-up / ab crunch', group: 'Abs / core', gyms: ['41', 'MP2'], muscles: 'abs', photos: { '41': 'declab-41', MP2: 'declab-mp2' } },
+  { id: 'declab', name: 'Decline sit-up / ab crunch', group: 'Abs / core', gyms: ['41', 'MP2'], muscles: 'abs', photos: { any: 'declab' } },
+  // Same decline bench, twisting each elbow to the opposite knee: works the obliques too.
+  { id: 'declelbow', credit: 0.75, name: 'Decline crunch elbow to knee', aliases: ['Decline elbow to knee crunch', 'Decline elbow-to-knee crunch'], group: 'Abs / core', gyms: ['41', 'MP2'], muscles: 'abs, obliques', photos: { any: 'declab' } },
   { id: 'elbowknee', credit: 0.6, name: 'Elbow-to-knee crunch', group: 'Abs / core', gyms: ['any'], muscles: 'abs, obliques', photos: { any: 'elbowknee' } },
   { id: 'abkick', credit: 0.5, name: 'Alternating ab kicks', group: 'Abs / core', gyms: ['any'], muscles: 'lower abs, hip flexors', photos: { any: 'abkick' } },
   { id: 'hangkick', name: 'Hanging ab kick', aliases: ['Hanging leg raise', 'Hanging ab kicks'], group: 'Abs / core', gyms: ['any'], muscles: 'lower abs, hip flexors, grip', photos: { any: 'hangkick' } },

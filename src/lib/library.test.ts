@@ -106,3 +106,10 @@ describe('other names for an exercise', () => {
     expect(findLift('Superman', EXERCISE_LIBRARY)?.photos).toEqual({ any: 'superman' })
   })
 })
+
+describe('decline crunches', () => {
+  it('shows the gym picture for the decline crunch and the elbow-to-knee one you logged', () => {
+    expect(findLift('Decline sit-up / ab crunch', EXERCISE_LIBRARY)?.photos).toEqual({ any: 'declab' })
+    expect(findLift('Decline Crunch Elbow to Knee', EXERCISE_LIBRARY)).toMatchObject({ id: 'declelbow', photos: { any: 'declab' } })
+  })
+})
