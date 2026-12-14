@@ -286,7 +286,7 @@ export function PlanWeeksCard({ profile, targets, onUpdateProfile }: { profile: 
       .reverse()
   }, [plan, exercises, library, today, nutritionDay, profile.weightKg, profile.liftDoneWeeks, targets.proteinG])
   const [open, setOpen] = useState<number | null>(null)
-  const [more, setMore] = useState<{ lift: boolean; food: boolean }>({ lift: false, food: false })
+  const [more, setMore] = useState<{ lift: boolean; food: boolean }>({ lift: false, food: true })
   if (!weeks.length) return null
   return (
     <section className="card">
@@ -344,10 +344,15 @@ export function PlanWeeksCard({ profile, targets, onUpdateProfile }: { profile: 
                   </button>
                   <div className="section-label">Food: daily averages</div>
                   {w.food.some((r) => r.days) ? <FoodBars rows={w.food} /> : <p className="muted small" style={{ margin: 0 }}>No finished days with food logged yet.</p>}
+                  {more.food && (
+                    <>
+                      <div className="section-label">Each day: calories, protein and deficit</div>
+                      <WeekDays days={daysOf(w.start, w.end, today)} nutritionDay={nutritionDay} proteinG={targets.proteinG} />
+                    </>
+                  )}
                   <button type="button" className="link-btn small" aria-expanded={more.food} onClick={() => setMore({ ...more, food: !more.food })}>
-                    {more.food ? 'Hide each day ▴' : 'See each day: calories and protein ▾'}
+                    {more.food ? 'Hide each day ▴' : 'Show each day: calories and protein ▾'}
                   </button>
-                  {more.food && <WeekDays days={daysOf(w.start, w.end, today)} nutritionDay={nutritionDay} proteinG={targets.proteinG} />}
                 </div>
               )}
             </div>
