@@ -113,3 +113,13 @@ describe('decline crunches', () => {
     expect(findLift('Decline Crunch Elbow to Knee', EXERCISE_LIBRARY)).toMatchObject({ id: 'declelbow', photos: { any: 'declab' } })
   })
 })
+
+describe('hip thrust machine, cable row and roman chair', () => {
+  it('knows the names you logged, with their pictures', () => {
+    expect(findLift('Hip Thrust Elite', EXERCISE_LIBRARY)).toMatchObject({ id: 'hipthrustm', group: 'Hamstrings / glutes', photos: { '41': 'hipthrust-41' } })
+    expect(findLift('Seated Cable Row', EXERCISE_LIBRARY)).toMatchObject({ id: 'cablerow', group: 'Back', photos: { any: 'cablerow' } })
+    expect(findLift('Roman chair', EXERCISE_LIBRARY)?.id).toBe('backext')
+    const mine = [{ id: 'custom-hip-thrust-elite', name: 'Hip Thrust Elite', group: 'Hamstrings / glutes', gyms: ['41' as const] }]
+    expect(libraryFor(undefined, mine).some((e) => e.id === 'custom-hip-thrust-elite')).toBe(false)
+  })
+})

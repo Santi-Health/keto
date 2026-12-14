@@ -15,6 +15,8 @@ export interface NutritionDay {
   /** Burned minus eaten. */
   deficit: number
   protein: number
+  /** Calories eaten. */
+  kcal?: number
 }
 
 export const FOOD_GOALS = { deficitKcal: 500, proteinG: 130 }

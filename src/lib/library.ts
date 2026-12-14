@@ -56,7 +56,9 @@ export const EXERCISE_LIBRARY: LibraryExercise[] = [
   // One machine, two lifts: pads pushing out (abduction) and squeezing in (adduction) have their own weights and history.
   { id: 'hipabd', credit: 0.5, name: 'Hip abduction (out)', aliases: ['Hip abduction', 'Abduction'], group: 'Hamstrings / glutes', gyms: ['41'], muscles: 'outer hips (glute medius)', photos: { '41': 'hipabd-41' } },
   { id: 'hipadd', credit: 0.5, name: 'Hip adduction (in)', aliases: ['Hip adduction', 'Adduction'], group: 'Hamstrings / glutes', gyms: ['41'], muscles: 'inner thighs (adductors)', photos: { '41': 'hipabd-41' } },
-  { id: 'backext', credit: 0.75, name: 'Back extension / roman chair', group: 'Hamstrings / glutes', gyms: ['41', 'MP2'], muscles: 'lower back, glutes, hamstrings', photos: { '41': 'backext-41', any: 'backext' } },
+  // Matrix Glute Builder at 41: plate-loaded, its own weights and history apart from the barbell hip thrust.
+  { id: 'hipthrustm', name: 'Hip thrust machine (Matrix)', aliases: ['Hip Thrust Elite', 'Glute builder', 'Hip thrust machine'], group: 'Hamstrings / glutes', gyms: ['41'], muscles: 'glutes, hamstrings', photos: { '41': 'hipthrust-41' } },
+  { id: 'backext', credit: 0.75, name: 'Back extension / roman chair', aliases: ['Roman chair', 'Roman machine', 'Back extension'], group: 'Hamstrings / glutes', gyms: ['41', 'MP2'], muscles: 'lower back, glutes, hamstrings', photos: { '41': 'backext-41', any: 'backext' } },
   { id: 'chestpress', name: 'Chest press (Matrix)', group: 'Chest', gyms: ['41'], muscles: 'chest, triceps, front shoulders', photos: { '41': 'chestpress-41' } },
   { id: 'inclpress', name: 'Incline press (Matrix)', group: 'Chest', gyms: ['41'], muscles: 'upper chest, front shoulders, triceps', photos: { '41': 'inclpress-41' } },
   { id: 'pecfly', credit: 0.75, name: 'Pec fly (Matrix)', group: 'Chest', gyms: ['41'], muscles: 'chest', photos: { '41': 'pecfly-41' } },
@@ -76,6 +78,7 @@ export const EXERCISE_LIBRARY: LibraryExercise[] = [
   { id: 'latpd', name: 'Lat pulldown (Matrix)', group: 'Back', gyms: ['41'], muscles: 'lats, biceps', photos: { '41': 'latpd-41' } },
   { id: 'keiserlat', name: 'Lat pulldown (Keiser)', group: 'Back', gyms: ['MP2'], muscles: 'lats, biceps', photos: { MP2: 'keiserlat-mp2' } },
   { id: 'seatrow', name: 'Seated row (Matrix)', group: 'Back', gyms: ['41'], muscles: 'mid back, lats, biceps', photos: { '41': 'latpd-41' } },
+  { id: 'cablerow', name: 'Seated cable row', aliases: ['Cable row', 'Low cable row'], group: 'Back', gyms: ['41'], muscles: 'mid back, lats, rear shoulders, biceps', photos: { any: 'cablerow' } },
   { id: 'trxrow', credit: 0.75, name: 'TRX row', group: 'Back', gyms: ['any'], muscles: 'mid back, biceps' },
   { id: 'assistpu', name: 'Assisted pull-up', group: 'Back', gyms: ['41', 'MP2'], muscles: 'lats, biceps', photos: { '41': 'assistpu-41', MP2: 'assistpu-mp2' } },
   { id: 'assistdip', name: 'Assisted dip / triceps', group: 'Arms', gyms: ['41', 'MP2'], muscles: 'triceps, chest, front shoulders', photos: { '41': 'assistdip-41', MP2: 'assistdip-mp2' } },

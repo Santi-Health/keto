@@ -3,6 +3,7 @@ import { useData } from '../lib/data'
 import { dayEnergy } from '../lib/deficit'
 import { shiftDay } from '../lib/goalPlan'
 import { libraryFor, useCustomLifts } from '../lib/library'
+import { liftUnit, liftWeight, EXERCISE_KINDS, type Exercise, type Lift } from '../lib/exercise'
 import { addNutrients } from '../lib/nutrients'
 import { foodLight, foodRows, liftLight, windowDays, type FoodRow, type Light, type NutritionDay } from '../lib/nutritionWeek'
 import { localDate, type Targets } from '../lib/targets'
@@ -31,7 +32,8 @@ function useNutritionDay(bmr: number | null, refeedDate: string | null | undefin
     (d: string): NutritionDay => {
       const logs = logsOn(d)
       const e = bmr == null ? null : dayEnergy({ day: d, bmr, logs, exercises: exercisesOn(d), activity: activity[d] && !activity[d].deleted_at ? activity[d] : null })
-      return { day: d, logged: logs.length > 0, refeed: refeedDate === d, deficit: e?.deficit ?? 0, protein: addNutrients(logs.map((l) => l.nutrients)).protein }
+      const eaten = addNutrients(logs.map((l) => l.nutrients))
+      return { day: d, logged: logs.length > 0, refeed: refeedDate === d, deficit: e?.deficit ?? 0, protein: eaten.protein, kcal: eaten.kcal }
     },
     [logsOn, exercisesOn, activity, bmr, refeedDate],
   )
@@ -175,10 +177,91 @@ function Strawberry() {
   )
 }
 
+const daysOf = (start: string, end: string, today: string) => {
+  const out: string[] = []
+  for (let d = start; d <= end && d <= today; d = shiftDay(d, 1)) out.push(d)
+  return out
+}
+
+/** One lift as you logged it: "Leg press (Matrix) 295 lb × 8 × 4". */
+function liftLine(l: Lift): string {
+  const w = liftWeight(l)
+  const amount = l.measure === 's' || l.measure === 'min' ? (l.duration != null ? `${l.duration} ${l.measure}` : null) : l.reps != null ? `${Math.round(l.reps * 10) / 10} reps` : null
+  const load = w ? `${l.assisted ? 'assist ' : ''}${w} ${liftUnit(l)}${l.bells === 2 ? ' a bell' : ''}` : null
+  return [load, amount, l.sets ? `${l.sets} sets` : null].filter(Boolean).join(' × ')
+}
+
+/** Every workout in the week, day by day: each lift with its numbers, other sessions with their minutes. */
+export function WeekWorkouts({ days, exercisesOn }: { days: string[]; exercisesOn: (d: string) => Exercise[] }) {
+  const withWork = days.map((d) => ({ d, list: exercisesOn(d) })).filter((x) => x.list.length)
+  if (!withWork.length) return <p className="muted small" style={{ margin: 0 }}>No workouts logged this week.</p>
+  return (
+    <div className="week-workouts">
+      {withWork.map(({ d, list }) => (
+        <div key={d} style={{ marginBottom: 8 }}>
+          <div className="small" style={{ fontWeight: 600 }}>{fmtDay(d)}</div>
+          {list.map((e) =>
+            e.kind === 'strength' && e.meta.lifts?.length ? (
+              <ul key={e.id} className="small" style={{ margin: '2px 0 0', paddingLeft: 18 }}>
+                {e.meta.lifts
+                  .filter((l) => l.name.trim())
+                  .map((l, i) => (
+                    <li key={i}>
+                      {l.name} <span className="muted">{liftLine(l)}</span>
+                    </li>
+                  ))}
+              </ul>
+            ) : (
+              <div key={e.id} className="small muted" style={{ paddingLeft: 18 }}>
+                {EXERCISE_KINDS.find((k) => k.value === e.kind)?.label ?? e.kind} · {Math.round(e.duration_min)} min{e.calories ? ` · ${Math.round(e.calories)} kcal` : ''}
+              </div>
+            ),
+          )}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** Each day of the week: calories eaten, protein and the deficit. */
+export function WeekDays({ days, nutritionDay, proteinG }: { days: string[]; nutritionDay: (d: string) => NutritionDay; proteinG: number }) {
+  return (
+    <table className="week-days small" style={{ width: '100%', borderCollapse: 'collapse' }}>
+      <thead>
+        <tr className="muted">
+          <th style={{ textAlign: 'left', fontWeight: 500 }}>Day</th>
+          <th style={{ textAlign: 'right', fontWeight: 500 }}>Calories</th>
+          <th style={{ textAlign: 'right', fontWeight: 500 }}>Protein</th>
+          <th style={{ textAlign: 'right', fontWeight: 500 }}>Deficit</th>
+        </tr>
+      </thead>
+      <tbody>
+        {days.map((d) => {
+          const n = nutritionDay(d)
+          return (
+            <tr key={d} style={{ borderTop: '1px solid var(--border)' }}>
+              <td style={{ padding: '4px 0' }}>{fmtDay(d)}{n.refeed ? ' (refeed)' : ''}</td>
+              {n.logged ? (
+                <>
+                  <td style={{ textAlign: 'right' }}>{fmtNum(n.kcal ?? 0)}</td>
+                  <td style={{ textAlign: 'right' }} className={n.protein >= proteinG ? 'set-met' : undefined}>{fmtNum(n.protein)} g</td>
+                  <td style={{ textAlign: 'right' }}>{d === localDate() ? '…' : fmtNum(n.deficit)}</td>
+                </>
+              ) : (
+                <td colSpan={3} className="muted" style={{ textAlign: 'right' }}>nothing logged</td>
+              )}
+            </tr>
+          )
+        })}
+      </tbody>
+    </table>
+  )
+}
+
 /** Each week of the 12-week plan so far: muscle groups that got their sets, and the two food goals, on one line. */
 export function PlanWeeksCard({ profile, targets, onUpdateProfile }: { profile: Profile; targets: Targets; onUpdateProfile: (changes: Partial<Profile>) => void }) {
   const today = localDate()
-  const { exercises } = useData()
+  const { exercises, exercisesOn } = useData()
   const { custom } = useCustomLifts()
   const library = useMemo(() => libraryFor(undefined, custom), [custom])
   const nutritionDay = useNutritionDay(targets.bmr, profile.refeedDate)
@@ -203,6 +286,7 @@ export function PlanWeeksCard({ profile, targets, onUpdateProfile }: { profile: 
       .reverse()
   }, [plan, exercises, library, today, nutritionDay, profile.weightKg, profile.liftDoneWeeks, targets.proteinG])
   const [open, setOpen] = useState<number | null>(null)
+  const [more, setMore] = useState<{ lift: boolean; food: boolean }>({ lift: false, food: false })
   if (!weeks.length) return null
   return (
     <section className="card">
@@ -244,6 +328,10 @@ export function PlanWeeksCard({ profile, targets, onUpdateProfile }: { profile: 
                     Lifting: sets per muscle group{w.liftMarked ? ' (you marked it done)' : ''}
                   </div>
                   <WeeklySetsBars coverage={w.lifting} />
+                  <button type="button" className="link-btn small" aria-expanded={more.lift} onClick={() => setMore({ ...more, lift: !more.lift })}>
+                    {more.lift ? 'Hide the workouts ▴' : 'See the workouts ▾'}
+                  </button>
+                  {more.lift && <WeekWorkouts days={daysOf(w.start, w.end, today)} exercisesOn={exercisesOn} />}
                   <button
                     type="button"
                     className="link-btn small"
@@ -256,6 +344,10 @@ export function PlanWeeksCard({ profile, targets, onUpdateProfile }: { profile: 
                   </button>
                   <div className="section-label">Food: daily averages</div>
                   {w.food.some((r) => r.days) ? <FoodBars rows={w.food} /> : <p className="muted small" style={{ margin: 0 }}>No finished days with food logged yet.</p>}
+                  <button type="button" className="link-btn small" aria-expanded={more.food} onClick={() => setMore({ ...more, food: !more.food })}>
+                    {more.food ? 'Hide each day ▴' : 'See each day: calories and protein ▾'}
+                  </button>
+                  {more.food && <WeekDays days={daysOf(w.start, w.end, today)} nutritionDay={nutritionDay} proteinG={targets.proteinG} />}
                 </div>
               )}
             </div>
@@ -265,7 +357,7 @@ export function PlanWeeksCard({ profile, targets, onUpdateProfile }: { profile: 
       <p className="muted small" style={{ marginBottom: 0 }}>
         Weeks run Monday to Sunday. Dumbbell: sets per muscle group, ✓ as soon as every group has its sets. Strawberry: average deficit 500+ kcal
         and protein at your daily target, judged once Sunday is finished. Today counts once it's over (its protein as soon as it's met). ✓ met · ◐ short by 10% or less · ✗ short by more · … in progress. The left mark
-        is the week overall: ✓ both met, ✗ both missed, ◐ between. Tap a week for its bars.
+        is the week overall: ✓ both met, ✗ both missed, ◐ between. Tap a week for its bars, its workouts and each day's food.
       </p>
     </section>
   )
