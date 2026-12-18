@@ -205,7 +205,7 @@ export function DeficitNow({ day, bmr, logs, exercises, activity, goal, calorieL
         {open === 'burned' && (
           <div className="deficit-detail">
             <Row label="Resting (being alive)" kcal={d.parts.resting} />
-            <Row label={d.burnSource === 'fitbit' ? 'Everyday movement (Fitbit)' : 'Everyday movement (estimate)'} kcal={d.parts.movement} />
+            {d.burnSource === 'fitbit' && <Row label="Everyday movement (Fitbit)" kcal={d.parts.movement} />}
             {d.parts.workouts.map((w) => (
               <Row
                 key={w.exercise.id}
@@ -291,7 +291,7 @@ export function DeficitNow({ day, bmr, logs, exercises, activity, goal, calorieL
                 {d.byMidnight >= 0 ? `At least ${fmt(d.byMidnight)} kcal deficit by midnight if you eat nothing more, counting only resting burn` : `About ${fmt(d.byMidnight)} kcal surplus by midnight at resting burn, even with nothing more`}
                 {goal != null && goal > 0 && ` (today's goal: ${goal.toLocaleString()}, dashed line)`}.{' '}
                 {d.burnSource === 'fitbit'
-                  ? `Burn is Fitbit's total at ${time(d.fitbitAt!)}, then estimated since.`
+                  ? `Burn is Fitbit's total at ${time(d.fitbitAt!)}, then resting burn and workouts since. It never goes down during the day.`
                   : 'Burn is estimated from your resting burn and logged workouts; import from Fitbit for the real number.'}
               </>}
         </p>

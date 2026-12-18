@@ -128,7 +128,7 @@ export function Today({ profile, targets, onOpenSettings, onToggleRefeed, onNavi
         const monthAgo = new Date()
         monthAgo.setDate(monthAgo.getDate() - 29)
         const act = await fetchActivity(token, localDate(actFrom), today, hasVitals(Object.values(activity)) ? undefined : localDate(monthAgo))
-        const changedDays = mergeActivity(act, activity)
+        const changedDays = mergeActivity(act, activity, today)
         for (const d of changedDays) saveActivity(d)
         const weighIns = await weightReadings(act, readings)
         for (const w of weighIns) saveReading(w)

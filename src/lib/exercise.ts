@@ -161,6 +161,8 @@ export interface Lift {
   quick?: true
   /** A new starting point: compared with nothing before it, and the hold starts again from here. */
   baseline?: true
+  /** You tapped Done on it while logging: it shows folded to two lines. */
+  done?: true
 }
 
 export type LiftSide = 'left' | 'right' | 'both'
@@ -423,4 +425,12 @@ export function withSetAmounts(l: Lift, amounts: number[]): Lift {
   const avg = done.length ? Math.round((done.reduce((s, a) => s + a, 0) / done.length) * 10) / 10 : null
   const timed = l.measure === 's' || l.measure === 'min'
   return { ...l, setAmounts: amounts, sets: amounts.length, ...(timed ? { duration: avg } : { reps: avg }) }
+}
+
+/** One lift as you logged it: "295 lb × 8 reps × 4 sets". */
+export function liftLine(l: Lift): string {
+  const w = liftWeight(l)
+  const amount = l.measure === 's' || l.measure === 'min' ? (l.duration != null ? `${l.duration} ${l.measure}` : null) : l.reps != null ? `${Math.round(l.reps * 10) / 10} reps` : null
+  const load = w ? `${l.assisted ? 'assist ' : ''}${w} ${liftUnit(l)}${l.bells === 2 ? ' a bell' : ''}` : null
+  return [load, amount, l.sets ? `${l.sets} sets` : null].filter(Boolean).join(' × ')
 }

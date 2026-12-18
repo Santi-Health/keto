@@ -304,6 +304,14 @@ export function weekCoverage(exercises: Exercise[], library: LibraryExercise[], 
   })
 }
 
+/** Sets still missing this Monday–Sunday week for a muscle group (0 once met), counting the lifts marked done in the workout being logged; null for groups without a weekly goal. */
+export function setsLeft(group: string, session: Exercise, exercises: Exercise[], library: LibraryExercise[], bodyKg = DEFAULT_BODY_KG): number | null {
+  const monday = weekStart(entryDay(session.started_at, session.meta.tz))
+  const all = [...exercises.filter((e) => e.id !== session.id), { ...session, meta: { ...session.meta, lifts: session.meta.lifts?.filter((l) => l.done) } }]
+  const g = weekCoverage(all, library, shift(monday, 6), monday, bodyKg).find((x) => x.group === group)
+  return g ? Math.max(0, round1(g.target - g.sets)) : null
+}
+
 export type WeekVerdict = 'good' | 'close' | 'behind'
 
 export interface PastWeek {

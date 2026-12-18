@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Exercise, Lift } from './exercise'
 import { EXERCISE_LIBRARY, setCredit } from './library'
-import { bigChanges, daysLeftInWeek, exercisesFor, groupsDue, hardCardioThisWeek, liftPlans, nextWeight, pastWeeks, progressionScore, progressSinceStart, suggestFromHistory, weekCoverage, weekStart } from './training'
+import { bigChanges, daysLeftInWeek, exercisesFor, groupsDue, hardCardioThisWeek, liftPlans, nextWeight, pastWeeks, progressionScore, progressSinceStart, setsLeft, suggestFromHistory, weekCoverage, weekStart } from './training'
 
 /** The list without per-exercise holds and rep ranges, so the general rules are tested on familiar names. */
 const PLAIN = EXERCISE_LIBRARY.map(({ hold: _h, minReps: _m, ...e }) => e)
@@ -341,5 +341,17 @@ describe('rep range 6–12, per side, and assisted machines', () => {
     expect(progressionScore(dip({ weight: 20, reps: 8 }), [dip({ weight: 30, reps: 8 })], PLAIN).effort).toBe(1)
     expect(progressionScore(dip({ weight: 40, reps: 8 }), [dip({ weight: 30, reps: 8 })], PLAIN).effort).toBeLessThan(1)
     expect(nextWeight({ name: 'Assisted dip / triceps', assisted: true, weight: 30, unit: 'lb' })).toBe(25)
+  })
+})
+
+describe('sets left this week while logging', () => {
+  it('counts the week so far plus lifts marked done, not ones still open', () => {
+    const row = (x: Partial<Lift>) => ({ name: 'Seated cable row', weight: 95, reps: 8, sets: 4, ...x })
+    const past = [session('2026-12-14', [row({})]), session('2026-12-10', [row({})])]
+    const target = weekCoverage([], PLAIN, '2026-12-16').find((g) => g.group === 'Back')!.target
+    expect(setsLeft('Back', session('2026-12-16', [row({})]), past, PLAIN)).toBe(target - 4)
+    expect(setsLeft('Back', session('2026-12-16', [row({ done: true })]), past, PLAIN)).toBe(target - 8)
+    expect(setsLeft('Back', session('2026-12-16', [row({ done: true, sets: 20 })]), past, PLAIN)).toBe(0)
+    expect(setsLeft('Cardio', session('2026-12-16', []), past, PLAIN)).toBeNull()
   })
 })

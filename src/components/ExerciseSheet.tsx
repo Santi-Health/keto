@@ -17,6 +17,7 @@ import {
   type Lift,
   type WeightUnit,
   GYM_IDS,
+  liftLine,
   liftUnit,
   liftWeight,
   repsPerSide,
@@ -32,7 +33,7 @@ import { cachedToken, listHeartRate, type HrProfile } from '../lib/googleHealth'
 import { localDate } from '../lib/targets'
 import { Segmented } from './Fields'
 import { LIBRARY_GROUPS, findLift, groupForNew, libraryFor, photoFor, newLibraryEntries, suggestLift, tidyLiftName, useCustomLifts } from '../lib/library'
-import { bigChanges, scoreLiftDraft, suggestFromHistory } from '../lib/training'
+import { bigChanges, groupOf, scoreLiftDraft, setsLeft, suggestFromHistory } from '../lib/training'
 import { clearDraft, loadDraft, saveDraft } from '../lib/exerciseDraft'
 import { deviceTz } from '../lib/time'
 import { Sheet } from './Sheet'
@@ -184,6 +185,21 @@ export function ExerciseSheet({ weightKg, exercise, date, onClose }: Props) {
     const empty = liftWeight(l) == null && l.reps == null && l.duration == null && l.sets == null
     setLift(i, sug && empty ? { ...change, ...sug.fill, gym: l.gym } : change)
   }
+  /** This workout as it stands, for the sets its finished lifts add to the week. */
+  const session: Exercise = {
+    id: exercise?.id ?? 'draft',
+    started_at: exercise?.started_at ?? (logDay === localDate() ? new Date() : defaultStart(date)).toISOString(),
+    kind: 'strength',
+    duration_min: autoMinutes,
+    intensity,
+    calories: null,
+    source: 'manual',
+    external_id: null,
+    note: null,
+    meta: { tz: exercise?.meta.tz ?? deviceTz(), lifts: named },
+    updated_at: '',
+    deleted_at: null,
+  }
   const num = (v: string) => (v === '' ? null : Number(v))
   /** Last time you did this lift (before this session), for the "last time" line and the +/- marks. */
   const prev = (l: Lift) => suggestFromHistory(l.name, exercises, library, exercise?.id)
@@ -327,7 +343,9 @@ export function ExerciseSheet({ weightKg, exercise, date, onClose }: Props) {
       {kind === 'strength' && (
         <>
           <div className="section-label">Lifts (optional, lets the app spot strength trends)</div>
-          {lifts.map((l, i) => (
+          {lifts.map((l, i) => l.done ? (
+            <FoldedLift key={i} l={l} group={groupOf(l.name, library, l.group)} left={setsLeft(groupOf(l.name, library, l.group), session, exercises, library, weightKg)} onOpen={() => setLift(i, { done: undefined })} />
+          ) : (
             <div key={i} className="lift-card">
               <div className="lift-top">
                 <select aria-label="Gym" value={l.gym ?? ''} onChange={(e) => setLift(i, { gym: (e.target.value || undefined) as GymId | undefined })}>
@@ -432,6 +450,9 @@ export function ExerciseSheet({ weightKg, exercise, date, onClose }: Props) {
                       : `${l.reps} reps, both arms each rep`}
                 </div>
               )}
+              <button type="button" className="btn secondary" disabled={!l.name.trim() || (l.reps == null && l.duration == null) || !l.sets} onClick={() => setLift(i, { done: true })}>
+                ✓ Done with this lift
+              </button>
             </div>
           ))}
           <button type="button" className="btn secondary" onClick={() => setLifts([...lifts, { name: '', weight: null, unit: lifts.length ? liftUnit(lifts[lifts.length - 1]) : 'lb', weightLb: null, reps: null, sets: null, assisted: false, gym: lifts[lifts.length - 1]?.gym }])}>
@@ -485,6 +506,21 @@ export function ExerciseSheet({ weightKg, exercise, date, onClose }: Props) {
         )}
       </div>
     </Sheet>
+  )
+}
+
+/** A finished lift in two lines: what and which muscle, then its numbers and the sets that muscle still needs this week. Tap to edit. */
+export function FoldedLift({ l, group, left, onOpen }: { l: Lift; group: string; left: number | null; onOpen: () => void }) {
+  return (
+    <button type="button" className="lift-done" onClick={onOpen} aria-label={`${l.name}, done. Tap to edit`}>
+      <span>
+        <b>✓ {tidyLiftName(l.name)}</b> · {group}
+      </span>
+      <span className="muted small">
+        {liftLine(l)}
+        {left != null && (left > 0 ? ` · ${left} ${left === 1 ? 'set' : 'sets'} left this week` : ' · week done ✓')}
+      </span>
+    </button>
   )
 }
 

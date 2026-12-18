@@ -18,11 +18,27 @@ describe('activity import', () => {
   it('merges steps, burn, resting HR and sleep per day, and reports only changes', () => {
     const night = { day: '2026-10-30', start: 'a', end: 'b', asleepMin: 420, inBedMin: 450, stages: { DEEP: 60 } }
     const nap = { ...night, start: 'c', end: 'd', asleepMin: 30, inBedMin: 35, stages: {} }
-    const days = mergeActivity(imp({ steps: { '2026-10-30': 9000 }, caloriesOut: { '2026-10-30': 2600 }, restingHr: { '2026-10-30': 54 }, sleep: [night, nap] }), {})
+    const days = mergeActivity(imp({ steps: { '2026-10-30': 9000 }, caloriesOut: { '2026-10-30': 2600 }, restingHr: { '2026-10-30': 54 }, sleep: [night, nap] }), {}, '2026-10-31')
     expect(days).toHaveLength(1)
     expect(days[0]).toMatchObject({ steps: 9000, calories_out: 2600, resting_hr: 54, sleep_minutes: 450, meta: { deepMin: 60, inBedMin: 450 } })
-    const again = mergeActivity(imp({ steps: { '2026-10-30': 9000 } }), { '2026-10-30': days[0] })
+    const again = mergeActivity(imp({ steps: { '2026-10-30': 9000 } }), { '2026-10-30': days[0] }, '2026-10-31')
     expect(again).toHaveLength(0)
+  })
+
+  it("never lowers today's burn, notes when each new total came, and takes a finished day's number as is", () => {
+    const day = '2026-10-31'
+    const at = (h: number) => new Date(`2026-10-31T${h}:00:00Z`)
+    const [a] = mergeActivity(imp({ caloriesOut: { [day]: 1500 } }), {}, day, at(18))
+    expect(a.meta.burnLog).toEqual([{ at: at(18).toISOString(), kcal: 1500 }])
+    expect(mergeActivity(imp({ caloriesOut: { [day]: 1400 } }), { [day]: a }, day, at(19))).toHaveLength(0)
+    // Only steps changed: the burn keeps the time it was read.
+    const [b] = mergeActivity(imp({ steps: { [day]: 4000 }, caloriesOut: { [day]: 1500 } }), { [day]: a }, day, at(20))
+    expect(b.meta.burnLog).toHaveLength(1)
+    const [c] = mergeActivity(imp({ caloriesOut: { [day]: 2100 } }), { [day]: b }, day, at(22))
+    expect(c.meta.burnLog!.map((r) => r.kcal)).toEqual([1500, 2100])
+    const [done] = mergeActivity(imp({ caloriesOut: { [day]: 2050 } }), { [day]: c }, '2026-11-01')
+    expect(done.calories_out).toBe(2050)
+    expect(done.meta.burnLog).toBeUndefined()
   })
 
   it('averages the last 7 full days of burn, skipping today and barely-worn days', () => {

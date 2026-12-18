@@ -179,7 +179,7 @@ export async function syncUser(env: Env, userId: string, tokens: { health: strin
   const activity = Object.fromEntries(activityRows.map((a) => [a.id, a]))
   const lastDay = activityRows.filter((a) => a.steps != null).map((a) => a.day).sort().pop() ?? null
   const act = await fetchActivity(token, since(catchUpDays(lastDay, today, { min: 7, first: 30 }) - 1), today, hasVitals(activityRows) ? undefined : since(29))
-  const days = mergeActivity(act, activity)
+  const days = mergeActivity(act, activity, today)
   await d.upsert('daily_activity', forUser(userId, days), 'user_id,id')
   const weights = await d.select<ReadingRow>('readings', `user_id=eq.${userId}&kind=eq.weight`)
   const weighIns = await weightReadings(act, weights, tz)

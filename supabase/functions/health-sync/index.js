@@ -76,15 +76,34 @@ const empty = (day) => ({
 	updated_at: (/* @__PURE__ */ new Date()).toISOString(),
 	deleted_at: null
 });
-/** Folds an import into per-day rows; returns only the days that changed. */
-function mergeActivity(imp, existing) {
+/**
+* Folds an import into per-day rows; returns only the days that changed. `today` is the user's local date: its burn
+* total never goes down, and each new total is kept with the time it was read. A finished day takes Fitbit's number as is.
+*/
+function mergeActivity(imp, existing, today, now = /* @__PURE__ */ new Date()) {
 	const next = {};
 	const get = (day) => next[day] ??= {
 		...existing[day] ?? empty(day),
 		meta: { ...existing[day]?.meta }
 	};
 	for (const [day, v] of Object.entries(imp.steps)) get(day).steps = v;
-	for (const [day, v] of Object.entries(imp.caloriesOut)) if (v > 0) get(day).calories_out = v;
+	for (const [day, v] of Object.entries(imp.caloriesOut)) {
+		if (!(v > 0)) continue;
+		const d = get(day);
+		if (day !== today) {
+			d.calories_out = v;
+			delete d.meta.burnLog;
+		} else if (v > (d.calories_out ?? 0)) {
+			d.calories_out = v;
+			d.meta = {
+				...d.meta,
+				burnLog: [...d.meta.burnLog ?? [], {
+					at: now.toISOString(),
+					kcal: v
+				}]
+			};
+		}
+	}
 	for (const [day, v] of Object.entries(imp.restingHr)) get(day).resting_hr = v;
 	for (const [day, v] of Object.entries(imp.hrv)) get(day).meta = {
 		...get(day).meta,
@@ -964,7 +983,7 @@ function computeTargets(profile, today = /* @__PURE__ */ new Date(), actualBurn)
 	}
 	const effectiveDeficit = burn != null && calories != null ? Math.max(0, 1 - calories / burn) : null;
 	const muscleWarning = effectiveDeficit != null && effectiveDeficit > .2 ? `Today's target is a ${Math.round(effectiveDeficit * 100)}% deficit (${Math.round(burn - calories).toLocaleString()} kcal under your burn). Above ~${MAX_DEFICIT * 100}% raises the risk of losing muscle: keep protein at target, keep strength training, and plan a refeed after a few days like this.` : null;
-	const proteinG = kgToLb(profile.weightKg) * profile.proteinPerLb;
+	const proteinG = profile.proteinTargetG ?? kgToLb(profile.weightKg) * profile.proteinPerLb;
 	const netCarbsG = profile.netCarbLimitG;
 	const fatMinG = calories != null ? calories * FAT_MIN_PCT / 9 : null;
 	const fatG = calories != null ? fatBudget(calories, proteinG, netCarbsG, fatMinG) : null;
@@ -1194,7 +1213,7 @@ async function syncUser(env, userId, tokens, tz) {
 		min: 7,
 		first: 30
 	}) - 1), today, hasVitals(activityRows) ? void 0 : since(29));
-	const days = mergeActivity(act, activity);
+	const days = mergeActivity(act, activity, today);
 	await d.upsert("daily_activity", forUser(userId, days), "user_id,id");
 	const weighIns = await weightReadings(act, await d.select("readings", `user_id=eq.${userId}&kind=eq.weight`), tz);
 	await d.upsert("readings", forUser(userId, weighIns), "id");

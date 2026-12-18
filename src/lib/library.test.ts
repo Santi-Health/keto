@@ -56,7 +56,7 @@ describe('how lifts are measured', () => {
     expect(libraryFor('Home').map((e) => e.name)).not.toContain('Row machine')
   })
   it('guesses the measure and group for new names', () => {
-    const [wall, bike] = newLibraryEntries([{ name: 'Wall sit', gym: 'MP2' }, { name: 'Assault bike', gym: 'MP2' }], EXERCISE_LIBRARY)
+    const [wall, bike] = newLibraryEntries([{ name: 'Horse stance hold', gym: 'MP2' }, { name: 'Assault bike', gym: 'MP2' }], EXERCISE_LIBRARY)
     expect(wall.measure).toBe('s')
     expect(bike).toMatchObject({ group: 'Cardio', measure: 'min' })
   })
@@ -122,4 +122,9 @@ describe('hip thrust machine, cable row and roman chair', () => {
     const mine = [{ id: 'custom-hip-thrust-elite', name: 'Hip Thrust Elite', group: 'Hamstrings / glutes', gyms: ['41' as const] }]
     expect(libraryFor(undefined, mine).some((e) => e.id === 'custom-hip-thrust-elite')).toBe(false)
   })
+})
+
+it("knows the devil's chair you added, as a timed leg hold with its picture", () => {
+  expect(findLift("Devil's Chair", EXERCISE_LIBRARY)).toMatchObject({ id: 'wallsit', group: 'Legs', measure: 's', credit: 0.75, photos: { any: 'wallsit' } })
+  expect(findLift('devil chair', EXERCISE_LIBRARY)?.id).toBe('wallsit')
 })

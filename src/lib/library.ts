@@ -50,6 +50,7 @@ export const EXERCISE_LIBRARY: LibraryExercise[] = [
   { id: 'bulgarian', name: 'Bulgarian split squat', aliases: ['Rear foot elevated split squat', 'RFESS', 'Bulgarian split squats'], group: 'Legs', gyms: ['any'], muscles: 'quads, glutes', photos: { any: 'bulgarian' }, also: GLUTES_TOO, hold: 6, stepKg: 4 },
   { id: 'lunge', credit: 0.9, name: 'Split squat / lunge', group: 'Legs', gyms: ['any'], muscles: 'quads, glutes', also: GLUTES_TOO, hold: 6, stepKg: 4 },
   { id: 'stepup', credit: 0.9, name: 'Box step-up', group: 'Legs', gyms: ['any'], muscles: 'quads, glutes', also: GLUTES_TOO },
+  { id: 'wallsit', credit: 0.75, name: "Devil's chair (wall sit)", aliases: ["Devil's chair", 'Devil chair', 'Devils chair', 'Wall sit'], group: 'Legs', gyms: ['any'], measure: 's', muscles: 'quads, glutes', photos: { any: 'wallsit' } },
   { id: 'legcurl', name: 'Seated leg curl', group: 'Hamstrings / glutes', gyms: ['41'], muscles: 'hamstrings', photos: { '41': 'legcurl-41' } },
   { id: 'hipthrust', name: 'Barbell hip thrust', group: 'Hamstrings / glutes', gyms: ['41', 'MP2'], muscles: 'glutes, hamstrings', photos: { any: 'hipthrust' } },
   { id: 'kbswing', credit: 0.5, name: 'Kettlebell swing', group: 'Hamstrings / glutes', gyms: ['MP2'], muscles: 'glutes, hamstrings, lower back', photos: { any: 'kbswing' } },

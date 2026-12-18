@@ -3,7 +3,7 @@ import { useData } from '../lib/data'
 import { dayEnergy } from '../lib/deficit'
 import { shiftDay } from '../lib/goalPlan'
 import { libraryFor, useCustomLifts } from '../lib/library'
-import { liftUnit, liftWeight, EXERCISE_KINDS, type Exercise, type Lift } from '../lib/exercise'
+import { liftLine, EXERCISE_KINDS, type Exercise } from '../lib/exercise'
 import { addNutrients } from '../lib/nutrients'
 import { foodLight, foodRows, liftLight, windowDays, type FoodRow, type Light, type NutritionDay } from '../lib/nutritionWeek'
 import { localDate, type Targets } from '../lib/targets'
@@ -181,14 +181,6 @@ const daysOf = (start: string, end: string, today: string) => {
   const out: string[] = []
   for (let d = start; d <= end && d <= today; d = shiftDay(d, 1)) out.push(d)
   return out
-}
-
-/** One lift as you logged it: "Leg press (Matrix) 295 lb × 8 × 4". */
-function liftLine(l: Lift): string {
-  const w = liftWeight(l)
-  const amount = l.measure === 's' || l.measure === 'min' ? (l.duration != null ? `${l.duration} ${l.measure}` : null) : l.reps != null ? `${Math.round(l.reps * 10) / 10} reps` : null
-  const load = w ? `${l.assisted ? 'assist ' : ''}${w} ${liftUnit(l)}${l.bells === 2 ? ' a bell' : ''}` : null
-  return [load, amount, l.sets ? `${l.sets} sets` : null].filter(Boolean).join(' × ')
 }
 
 /** Every workout in the week, day by day: each lift with its numbers, other sessions with their minutes. */

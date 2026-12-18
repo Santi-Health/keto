@@ -2,6 +2,12 @@ import type { ActivityImport } from './googleHealth'
 import type { ReadingRow } from './readings'
 import { dayIn, deviceTz } from './time'
 
+/** Fitbit's calories burned so far that day, as read at a moment. */
+export interface BurnReading {
+  at: string
+  kcal: number
+}
+
 /** One row per local day of Fitbit totals (synced table daily_activity, id = YYYY-MM-DD). */
 export interface ActivityDay {
   id: string
@@ -27,6 +33,8 @@ export interface ActivityDay {
     skinTempBaseC?: number
     /** Average blood oxygen during sleep (%). */
     spo2Pct?: number
+    /** Each new burn total Fitbit gave while the day was still under way, and when; gone once the day is over. */
+    burnLog?: BurnReading[]
   }
   updated_at: string
   deleted_at: string | null
@@ -44,12 +52,25 @@ const empty = (day: string): ActivityDay => ({
   deleted_at: null,
 })
 
-/** Folds an import into per-day rows; returns only the days that changed. */
-export function mergeActivity(imp: ActivityImport, existing: Record<string, ActivityDay>): ActivityDay[] {
+/**
+ * Folds an import into per-day rows; returns only the days that changed. `today` is the user's local date: its burn
+ * total never goes down, and each new total is kept with the time it was read. A finished day takes Fitbit's number as is.
+ */
+export function mergeActivity(imp: ActivityImport, existing: Record<string, ActivityDay>, today: string, now = new Date()): ActivityDay[] {
   const next: Record<string, ActivityDay> = {}
   const get = (day: string) => (next[day] ??= { ...(existing[day] ?? empty(day)), meta: { ...existing[day]?.meta } })
   for (const [day, v] of Object.entries(imp.steps)) get(day).steps = v
-  for (const [day, v] of Object.entries(imp.caloriesOut)) if (v > 0) get(day).calories_out = v
+  for (const [day, v] of Object.entries(imp.caloriesOut)) {
+    if (!(v > 0)) continue
+    const d = get(day)
+    if (day !== today) {
+      d.calories_out = v
+      delete d.meta.burnLog
+    } else if (v > (d.calories_out ?? 0)) {
+      d.calories_out = v
+      d.meta = { ...d.meta, burnLog: [...(d.meta.burnLog ?? []), { at: now.toISOString(), kcal: v }] }
+    }
+  }
   for (const [day, v] of Object.entries(imp.restingHr)) get(day).resting_hr = v
   for (const [day, v] of Object.entries(imp.hrv)) get(day).meta = { ...get(day).meta, hrvMs: v }
   for (const [day, v] of Object.entries(imp.vitals ?? {})) get(day).meta = { ...get(day).meta, ...v }

@@ -25,7 +25,7 @@ describe('importing overnight vitals', () => {
     const imp = await fetchActivity('t', '2026-11-02', '2026-11-08', '2026-10-10')
     expect(imp.vitals['2026-10-29']).toEqual({ breathingRate: 16.2, skinTempC: 34.71, skinTempBaseC: 33.52, spo2Pct: 94.6 })
     expect(urls.find((u) => u.includes('daily-respiratory-rate'))).toContain('daily_respiratory_rate.date >= "2026-10-10"')
-    const [d] = mergeActivity(imp, {})
+    const [d] = mergeActivity(imp, {}, '2000-01-01')
     expect(d.meta).toMatchObject({ breathingRate: 16.2, skinTempC: 34.71, spo2Pct: 94.6 })
   })
 })
