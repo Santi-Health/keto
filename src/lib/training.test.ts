@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Exercise, Lift } from './exercise'
 import { EXERCISE_LIBRARY, setCredit } from './library'
-import { bigChanges, daysLeftInWeek, exercisesFor, groupsDue, hardCardioThisWeek, liftPlans, nextWeight, pastWeeks, progressionScore, progressSinceStart, setsLeft, suggestFromHistory, weekCoverage, weekStart } from './training'
+import { bigChanges, daysLeftInWeek, exercisesFor, groupsDue, hardCardioThisWeek, liftPlans, nextWeight, pastWeeks, progressionScore, progressSinceStart, setsLeft, suggestFromHistory, weekCoverage, weekStart, weekWithLift } from './training'
 
 /** The list without per-exercise holds and rep ranges, so the general rules are tested on familiar names. */
 const PLAIN = EXERCISE_LIBRARY.map(({ hold: _h, minReps: _m, ...e }) => e)
@@ -353,5 +353,19 @@ describe('sets left this week while logging', () => {
     expect(setsLeft('Back', session('2026-12-16', [row({ done: true })]), past, PLAIN)).toBe(target - 8)
     expect(setsLeft('Back', session('2026-12-16', [row({ done: true, sets: 20 })]), past, PLAIN)).toBe(0)
     expect(setsLeft('Cardio', session('2026-12-16', []), past, PLAIN)).toBeNull()
+  })
+})
+
+describe('where an open lift puts you this week', () => {
+  it('shows the group before and after, assuming its sets are done', () => {
+    const row = (x: Partial<Lift>) => ({ name: 'Seated cable row', weight: 95, unit: 'lb' as const, weightLb: null, reps: 8, sets: 4, assisted: false, ...x })
+    const past = [session('2026-12-14', [row({})])]
+    const now = session('2026-12-16', [])
+    const [back] = weekWithLift(row({}), [], now, past, PLAIN)
+    expect(back.group).toBe('Back')
+    expect(back.after).toBeGreaterThan(back.before)
+    const withDone = weekWithLift(row({}), [row({ done: true })], now, past, PLAIN)[0]
+    expect(withDone.before).toBeCloseTo(back.after, 1)
+    expect(weekWithLift(row({ sets: null }), [], now, past, PLAIN)).toEqual([])
   })
 })

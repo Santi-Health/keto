@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { useData } from '../lib/data'
-import { ALL_DRINKS, CAFFEINE_FREE_MG, DRINKS, ML_PER_OZ, SPIRIT_OZ, drinkByKey, glasses, liters, MILKS, asksForMilk, byTheOunce, drinkFood, drinkPortion, hydration, milkFood, type Drink, type DrinkKey, type MilkKey, type MixerKey } from '../lib/drinks'
+import { ALL_DRINKS, CAFFEINE_FREE_MG, drinksByUse, ML_PER_OZ, SPIRIT_OZ, drinkByKey, glasses, liters, MILKS, asksForMilk, byTheOunce, drinkFood, drinkPortion, hydration, milkFood, type Drink, type DrinkKey, type MilkKey, type MixerKey } from '../lib/drinks'
 import { buildLogEntry, portionNutrients, type Food, type LogEntry } from '../lib/foods'
 import { mealForTime } from '../lib/foods'
 import { portionText, unshout } from '../lib/quickFoods'
@@ -65,6 +65,19 @@ export function DrinksCard({ days, waterTargetOz }: Props) {
   )
   const avg = (get: (h: (typeof perDay)[number]) => number) => perDay.reduce((s, h) => s + get(h), 0) / days.length
   const fluid = { total: avg((h) => h.totalOz), drinks: avg((h) => h.drinksOz), loss: avg((h) => h.caffeineLossOz) }
+
+  // Buttons in the order you've used them over the last 30 days.
+  const month = Array.from({ length: 30 }, (_, i) => {
+    const d = new Date(`${localDate()}T12:00:00`)
+    d.setDate(d.getDate() - i)
+    return localDate(d)
+  })
+  const buttons = drinksByUse(
+    month.flatMap((d) => [
+      ...readingsOn(d).filter((r) => r.kind === 'water').map((r) => String(r.meta.drink ?? 'water')),
+      ...logsOn(d).filter((l) => isDrinkLog(l) && !isMilkLog(l)).map((l) => foodById[l.food_id!].meta.externalId!.slice('drink:'.length)),
+    ]),
+  )
 
   const counts: Partial<Record<DrinkKey, number>> = {}
   for (const r of water) {
@@ -269,7 +282,7 @@ export function DrinksCard({ days, waterTargetOz }: Props) {
       )}
       {!isToday && !tally.length && !water.length && <p className="muted small">No drinks logged.</p>}
       {isToday && <div className="drink-grid">
-        {DRINKS.map((d) => (
+        {buttons.map((d) => (
           <DrinkButton key={d.key} label={`Log ${label(d)}, ${d.serving}`} onTap={() => add(d)} onHold={byTheOunce(d) ? () => setByOz(d) : undefined}>
             <DrinkIcon drink={d.key} color={d.color} />
             <span className="drink-name">{d.key.startsWith('espresso') ? 'Espresso' : d.label}</span>

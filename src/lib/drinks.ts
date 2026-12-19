@@ -376,6 +376,21 @@ const ORDER: DrinkKey[] = [
 /** The buttons, in order. Single espresso isn't a button; it's the Single/Double switch in the espresso sheet. */
 export const DRINKS: Drink[] = ORDER.map((k) => ALL.find((d) => d.key === k)!)
 
+/**
+ * The buttons, most used first: `uses` holds one drink key per drink logged in the last 30 days (a logged espresso
+ * counts for the espresso button). Ties, and drinks you haven't had, keep the everyday order above.
+ */
+export function drinksByUse(uses: string[]): Drink[] {
+  const n = new Map<string, number>()
+  for (const k of uses) {
+    const key = k === 'espresso' || k === 'espresso_single' ? 'espresso_double' : k
+    n.set(key, (n.get(key) ?? 0) + 1)
+  }
+  return DRINKS.map((d, i) => ({ d, i, n: n.get(d.key) ?? 0 }))
+    .sort((a, b) => b.n - a.n || a.i - b.i)
+    .map((x) => x.d)
+}
+
 /** Every drink the app knows, including ones without a button (single espresso). */
 export const ALL_DRINKS = ALL
 

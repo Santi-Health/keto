@@ -41,7 +41,7 @@ const KB = { any: 'kettlebell' }
 
 export const EXERCISE_LIBRARY: LibraryExercise[] = [
   { id: 'legext', credit: 0.75, name: 'Leg extension', group: 'Legs', gyms: ['41'], muscles: 'quads', photos: { '41': 'legext-41' } },
-  { id: 'legpress', name: 'Leg press (Matrix)', group: 'Legs', gyms: ['41'], muscles: 'quads, glutes', photos: { '41': 'legpress-41' } },
+  { id: 'legpress', name: 'Leg press (Matrix)', aliases: ['Leg press'], group: 'Legs', gyms: ['41'], muscles: 'quads, glutes', photos: { '41': 'legpress-41' } },
   { id: 'bsquat', name: 'Barbell back squat', group: 'Legs', gyms: ['41', 'MP2'], muscles: 'quads, glutes, core', photos: { any: 'bsquat' } },
   { id: 'kbsquat', credit: 0.75, name: 'Goblet squat (kettlebell)', group: 'Legs', gyms: ['MP2'], muscles: 'quads, glutes, core', photos: KB },
   // Tough, and each step is a 4 kg kettlebell: hold the same numbers 6 sessions at full credit before stepping up.
@@ -139,7 +139,15 @@ export function libraryFor(gym?: GymId, custom: LibraryExercise[] = []): Library
   return [...EXERCISE_LIBRARY, ...yours].filter((e) => atGym(e, gym))
 }
 
-const key = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+/** A name as words for matching: case, punctuation, plurals and the usual misspellings don't start a new exercise. */
+const key = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .split(' ')
+    .map((w) => (w === 'dumbell' || w === 'dumbells' || w === 'dumbbells' ? 'dumbbell' : w === 'rise' || w === 'rises' ? 'raise' : w.length > 4 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w))
+    .join(' ')
 
 /** Spaces tidied and the first letter capitalized, the way the list writes names. */
 export function tidyLiftName(name: string): string {

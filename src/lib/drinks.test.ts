@@ -210,3 +210,13 @@ describe('bottles by the ounce', () => {
     expect(flOz.grams * f.oz).toBeCloseTo(conv[0].grams, 0)
   })
 })
+
+describe('drink buttons by use', () => {
+  it('puts the most used drinks first and keeps the usual order for ties', async () => {
+    const { drinksByUse, DRINKS } = await import('./drinks')
+    const keys = drinksByUse(['coke_zero', 'espresso', 'espresso', 'espresso', 'coke_zero', 'sprite_zero', 'mate_cocido']).map((d) => d.key)
+    expect(keys.slice(0, 4)).toEqual(['espresso_double', 'coke_zero', 'mate_cocido', 'sprite_zero'])
+    expect(keys.length).toBe(DRINKS.length)
+    expect(drinksByUse([]).map((d) => d.key)).toEqual(DRINKS.map((d) => d.key))
+  })
+})

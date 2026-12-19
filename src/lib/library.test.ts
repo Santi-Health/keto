@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EXERCISE_LIBRARY, findLift, libraryFor, newLibraryEntries, suggestLift, tidyLiftName } from './library'
+import { EXERCISE_LIBRARY, findLift, libraryFor, liftKey, newLibraryEntries, suggestLift, tidyLiftName } from './library'
 
 describe('exercise library', () => {
   it('has unique ids', () => {
@@ -127,4 +127,13 @@ describe('hip thrust machine, cable row and roman chair', () => {
 it("knows the devil's chair you added, as a timed leg hold with its picture", () => {
   expect(findLift("Devil's Chair", EXERCISE_LIBRARY)).toMatchObject({ id: 'wallsit', group: 'Legs', measure: 's', credit: 0.75, photos: { any: 'wallsit' } })
   expect(findLift('devil chair', EXERCISE_LIBRARY)?.id).toBe('wallsit')
+})
+
+it('keeps one history per exercise whatever the spelling', () => {
+  const k = (n: string) => liftKey(n, EXERCISE_LIBRARY)
+  expect(k('Dumbell lateral rise')).toBe(k('Dumbbell lateral raise'))
+  expect(k('Dumbell shrugs')).toBe(k('Shoulder shrug'))
+  expect(k("Captain's chair leg rise")).toBe(k("Captain's chair leg raise"))
+  expect(k('Leg press')).toBe(k('Leg press (Matrix)'))
+  expect(k('Chest press')).not.toBe(k('Leg press'))
 })

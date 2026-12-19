@@ -304,6 +304,20 @@ export function weekCoverage(exercises: Exercise[], library: LibraryExercise[], 
   })
 }
 
+/**
+ * Where a lift you're filling in puts each muscle group it trains this Monday–Sunday week, assuming you finish
+ * its reps and sets: sets before (the week so far plus lifts already marked done) and after, against the goal.
+ */
+export function weekWithLift(lift: Lift, doneLifts: Lift[], session: Exercise, exercises: Exercise[], library: LibraryExercise[], bodyKg = DEFAULT_BODY_KG): { group: string; before: number; after: number; target: number }[] {
+  if (!lift.name.trim() || (lift.reps == null && lift.duration == null) || !lift.sets) return []
+  const monday = weekStart(entryDay(session.started_at, session.meta.tz))
+  const others = exercises.filter((e) => e.id !== session.id)
+  const cov = (lifts: Lift[]) => weekCoverage([...others, { ...session, meta: { ...session.meta, lifts } }], library, shift(monday, 6), monday, bodyKg)
+  const before = cov(doneLifts)
+  const after = cov([...doneLifts, lift])
+  return after.flatMap((g, i) => (g.sets > before[i].sets ? [{ group: g.group, before: before[i].sets, after: g.sets, target: g.target }] : []))
+}
+
 /** Sets still missing this Monday–Sunday week for a muscle group (0 once met), counting the lifts marked done in the workout being logged; null for groups without a weekly goal. */
 export function setsLeft(group: string, session: Exercise, exercises: Exercise[], library: LibraryExercise[], bodyKg = DEFAULT_BODY_KG): number | null {
   const monday = weekStart(entryDay(session.started_at, session.meta.tz))

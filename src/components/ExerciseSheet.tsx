@@ -33,7 +33,7 @@ import { cachedToken, listHeartRate, type HrProfile } from '../lib/googleHealth'
 import { localDate } from '../lib/targets'
 import { Segmented } from './Fields'
 import { LIBRARY_GROUPS, findLift, groupForNew, libraryFor, photoFor, newLibraryEntries, suggestLift, tidyLiftName, useCustomLifts } from '../lib/library'
-import { bigChanges, groupOf, scoreLiftDraft, setsLeft, suggestFromHistory } from '../lib/training'
+import { bigChanges, groupOf, scoreLiftDraft, setsLeft, suggestFromHistory, weekWithLift } from '../lib/training'
 import { clearDraft, loadDraft, saveDraft } from '../lib/exerciseDraft'
 import { deviceTz } from '../lib/time'
 import { Sheet } from './Sheet'
@@ -450,6 +450,7 @@ export function ExerciseSheet({ weightKg, exercise, date, onClose }: Props) {
                       : `${l.reps} reps, both arms each rep`}
                 </div>
               )}
+              <WeekPreview rows={weekWithLift({ ...l, name: tidyLiftName(l.name) }, lifts.filter((x, j) => j !== i && x.done && x.name.trim()).map((x) => ({ ...x, name: tidyLiftName(x.name) })), session, exercises, library, weightKg)} />
               <button type="button" className="btn secondary" disabled={!l.name.trim() || (l.reps == null && l.duration == null) || !l.sets} onClick={() => setLift(i, { done: true })}>
                 ✓ Done with this lift
               </button>
@@ -506,6 +507,20 @@ export function ExerciseSheet({ weightKg, exercise, date, onClose }: Props) {
         )}
       </div>
     </Sheet>
+  )
+}
+
+/** Where this lift puts each muscle it trains this week, once its reps and sets are done. */
+export function WeekPreview({ rows }: { rows: { group: string; before: number; after: number; target: number }[] }) {
+  if (!rows.length) return null
+  return (
+    <div className="small week-preview">
+      {rows.map((r) => (
+        <div key={r.group}>
+          This week, {r.group}: {r.before} → <b>{r.after}</b> of {r.target} sets{r.after >= r.target ? ' ✓' : `, ${Math.round((r.target - r.after) * 10) / 10} to go`}
+        </div>
+      ))}
+    </div>
   )
 }
 
